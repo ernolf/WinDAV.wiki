@@ -4,9 +4,85 @@ Jeder Eintrag hier trägt: irgendetwas im Repository hängt bereits daran, und i
 
 Die Entwicklungssprache ist durchgehend Englisch — Quelltext, Kommentare, Bezeichner, Commit-Messages und Issues. Das stand nie zur Entscheidung und ist deshalb älter als die Nummerierung. Dieses Dokument ist die deutsche Fassung; maßgeblich ist `decisions.md`.
 
+## Inhalt
+
+- [1. C# auf .NET 10](#1-c-auf-net-10)
+- [2. Der Produktname steht an genau einer Stelle](#2-der-produktname-steht-an-genau-einer-stelle)
+- [3. Namensräume sind wörtlich, nicht abgeleitet](#3-namensräume-sind-wörtlich-nicht-abgeleitet)
+- [4. Der Projektgraph](#4-der-projektgraph)
+- [5. net10.0 ist das Standardziel, -windows wird ausdrücklich gewählt](#5-net100-ist-das-standardziel--windows-wird-ausdrücklich-gewählt)
+- [6. .slnx als Format der Solution](#6-slnx-als-format-der-solution)
+- [7. Zentrale Paketverwaltung mit Lock-Dateien](#7-zentrale-paketverwaltung-mit-lock-dateien)
+- [8. Warnungen sind Fehler; Formatierung ist ein eigenes Tor](#8-warnungen-sind-fehler-formatierung-ist-ein-eigenes-tor)
+- [9. Build-Ausgabe in artifacts/](#9-build-ausgabe-in-artifacts)
+- [10. Versionierung aus Git-Tags](#10-versionierung-aus-git-tags)
+- [11. LF im Arbeitsbaum, auf jeder Plattform](#11-lf-im-arbeitsbaum-auf-jeder-plattform)
+- [12. GPL-3.0-or-later, REUSE, DCO](#12-gpl-30-or-later-reuse-dco)
+- [13. WinFsp als Dateisystem-Host](#13-winfsp-als-dateisystem-host)
+- [14. xunit.v3 auf Microsoft.Testing.Platform](#14-xunitv3-auf-microsofttestingplatform)
+- [15. InvariantGlobalization ist bewusst nicht gesetzt](#15-invariantglobalization-ist-bewusst-nicht-gesetzt)
+- [16. DavClient besitzt seinen HttpClient nicht](#16-davclient-besitzt-seinen-httpclient-nicht)
+- [17. Nur 207 ist eine Antwort](#17-nur-207-ist-eine-antwort)
+- [18. Keine benannten Properties heißt allprop](#18-keine-benannten-properties-heißt-allprop)
+- [19. Die XML-Deklaration ist ein Literal, nichts, was XDocument schreibt](#19-die-xml-deklaration-ist-ein-literal-nichts-was-xdocument-schreibt)
+- [20. DavContent besitzt die Antwort; der Rumpf bleibt ein Strom](#20-davcontent-besitzt-die-antwort-der-rumpf-bleibt-ein-strom)
+- [21. Eine Range-Anfrage nimmt 200 ebenso an wie 206](#21-eine-range-anfrage-nimmt-200-ebenso-an-wie-206)
+- [22. Einen Strom, den der Client bekommt, schließt er nie](#22-einen-strom-den-der-client-bekommt-schließt-er-nie)
+- [23. Fehlschläge reisen als HttpRequestException mit angehängtem Status](#23-fehlschläge-reisen-als-httprequestexception-mit-angehängtem-status)
+- [24. Fehlschläge werden an der Naht übersetzt, nicht über sie hinweggetragen](#24-fehlschläge-werden-an-der-naht-übersetzt-nicht-über-sie-hinweggetragen)
+- [25. Eine Pfadform, festgelegt an der Naht](#25-eine-pfadform-festgelegt-an-der-naht)
+- [26. OpenReadAsync verspricht mehr, als HTTP zusichert](#26-openreadasync-verspricht-mehr-als-http-zusichert)
+- [27. Abwesenheit ist eine Ausnahme, kein null](#27-abwesenheit-ist-eine-ausnahme-kein-null)
+- [28. Ein Pfad von außen verlässt die Basis nicht](#28-ein-pfad-von-außen-verlässt-die-basis-nicht)
+- [29. Was die Naht herausgibt, besitzt die Antwort](#29-was-die-naht-herausgibt-besitzt-die-antwort)
+- [30. Ein Status wird im Licht des Verbs gelesen](#30-ein-status-wird-im-licht-des-verbs-gelesen)
+- [31. Eine Regel, die nicht passt, wird namentlich abgeschaltet, mit der Begründung daneben](#31-eine-regel-die-nicht-passt-wird-namentlich-abgeschaltet-mit-der-begründung-daneben)
+- [32. Das Protokoll steht in WinDav.Dav, der Hersteller im Provider](#32-das-protokoll-steht-in-windavdav-der-hersteller-im-provider)
+- [33. Zusatzheader sind ein Parameter des Clients, kein Wissen des Clients](#33-zusatzheader-sind-ein-parameter-des-clients-kein-wissen-des-clients)
+- [34. Der gestückelte Upload wird nur benutzt, wo er sicher ist](#34-der-gestückelte-upload-wird-nur-benutzt-wo-er-sicher-ist)
+- [35. Ein Chunk wird in einen geliehenen Puffer gelesen](#35-ein-chunk-wird-in-einen-geliehenen-puffer-gelesen)
+- [36. Der Produktname steht im Build, nicht im Quelltext](#36-der-produktname-steht-im-build-nicht-im-quelltext)
+- [37. In der Konfigurationsdatei ist kein Platz für ein Geheimnis](#37-in-der-konfigurationsdatei-ist-kein-platz-für-ein-geheimnis)
+- [38. Eine unbrauchbare Konfiguration wird ganz abgelehnt, mit allen Gründen auf einmal](#38-eine-unbrauchbare-konfiguration-wird-ganz-abgelehnt-mit-allen-gründen-auf-einmal)
+- [39. Der Einstellungskatalog wird von Hand geschrieben und von Tests bewacht](#39-der-einstellungskatalog-wird-von-hand-geschrieben-und-von-tests-bewacht)
+- [40. Die Naht zwischen Kern und Transport trägt kein HTTP](#40-die-naht-zwischen-kern-und-transport-trägt-kein-http)
+- [41. Die Verbindung ist das, was geschlossen wird](#41-die-verbindung-ist-das-was-geschlossen-wird)
+- [42. Drei Festlegungen im Transport, und keine davon ist Geschmack](#42-drei-festlegungen-im-transport-und-keine-davon-ist-geschmack)
+- [43. Connect schickt nichts](#43-connect-schickt-nichts)
+- [44. Was durch die Naht geht, ist übersetzt](#44-was-durch-die-naht-geht-ist-übersetzt)
+- [45. Rechte sind, was getan werden darf, und null ist nicht None](#45-rechte-sind-was-getan-werden-darf-und-null-ist-nicht-none)
+- [46. Zwei schmale Angeln statt einer kopierten Objekterzeugung](#46-zwei-schmale-angeln-statt-einer-kopierten-objekterzeugung)
+- [47. Angefragt wird, wofür es einen Verbraucher gibt](#47-angefragt-wird-wofür-es-einen-verbraucher-gibt)
+- [48. OCS Version 2, und der Umschlag wird vor der Nutzlast gelesen](#48-ocs-version-2-und-der-umschlag-wird-vor-der-nutzlast-gelesen)
+- [49. Gefragt wird nach der Kennung, nicht geglaubt, was die Anmeldung sagt](#49-gefragt-wird-nach-der-kennung-nicht-geglaubt-was-die-anmeldung-sagt)
+- [50. Der Browser wird nicht in der Herstellerschicht geöffnet](#50-der-browser-wird-nicht-in-der-herstellerschicht-geöffnet)
+- [51. Ein nicht gewährter Poll ist der Normalfall, kein Fehler](#51-ein-nicht-gewährter-poll-ist-der-normalfall-kein-fehler)
+- [52. Das App-Passwort wird gelöscht, aber nicht darauf bestanden](#52-das-app-passwort-wird-gelöscht-aber-nicht-darauf-bestanden)
+- [53. Der Browser wird gewählt, und die Adresse lässt sich kopieren](#53-der-browser-wird-gewählt-und-die-adresse-lässt-sich-kopieren)
+- [54. Ein Konto ist ein Anmeldename mit seinem Passwort](#54-ein-konto-ist-ein-anmeldename-mit-seinem-passwort)
+- [55. Hrefs werden entschlüsselt und segmentweise verglichen](#55-hrefs-werden-entschlüsselt-und-segmentweise-verglichen)
+- [56. WinFsp wird als NuGet-Bindung eingebunden, der Treiber ist eine Mindestanforderung](#56-winfsp-wird-als-nuget-bindung-eingebunden-der-treiber-ist-eine-mindestanforderung)
+- [57. Ein Mount ist ein Netzlaufwerk, kann aber als lokaler Datenträger auftreten](#57-ein-mount-ist-ein-netzlaufwerk-kann-aber-als-lokaler-datenträger-auftreten)
+- [58. Name und Symbol eines Mounts gehören dem Benutzer](#58-name-und-symbol-eines-mounts-gehören-dem-benutzer)
+- [59. Der Fernpfad wird einmal gesetzt, und zwar am Anbieter](#59-der-fernpfad-wird-einmal-gesetzt-und-zwar-am-anbieter)
+- [60. Ein Kennwort wird erfragt, nie übergeben](#60-ein-kennwort-wird-erfragt-nie-übergeben)
+- [61. Ein Mount lebt so lange wie der Befehl, der ihn hält](#61-ein-mount-lebt-so-lange-wie-der-befehl-der-ihn-hält)
+- [62. Ein Fehlschlag ist ein Satz und eine Zahl](#62-ein-fehlschlag-ist-ein-satz-und-eine-zahl)
+- [63. Ein Datum auf der Epoche gilt als nicht gesagt](#63-ein-datum-auf-der-epoche-gilt-als-nicht-gesagt)
+- [64. Frei ist, was der Server sagt — gesamt ist frei plus belegt](#64-frei-ist-was-der-server-sagt--gesamt-ist-frei-plus-belegt)
+- [65. Name und Symbol werden geschrieben, nachgezogen und wieder weggenommen](#65-name-und-symbol-werden-geschrieben-nachgezogen-und-wieder-weggenommen)
+- [66. Ein Vorrat, der sich wie ein Sync-Client anfühlt, ohne einer zu sein](#66-ein-vorrat-der-sich-wie-ein-sync-client-anfühlt-ohne-einer-zu-sein)
+- [67. Eine Oberfläche, und zwar im selben Produkt](#67-eine-oberfläche-und-zwar-im-selben-produkt)
+- [68. Zwei Geheimnisspeicher hinter einer Naht, DPAPI zuerst](#68-zwei-geheimnisspeicher-hinter-einer-naht-dpapi-zuerst)
+- [69. Was eine Anmeldung ausgegeben hat, wird beim Entfernen zurückgegeben](#69-was-eine-anmeldung-ausgegeben-hat-wird-beim-entfernen-zurückgegeben)
+- [70. Ein Konto ist Server und Benutzer, und sein Geheimnis liegt unter einem eigenen Schlüssel](#70-ein-konto-ist-server-und-benutzer-und-sein-geheimnis-liegt-unter-einem-eigenen-schlüssel)
+- [71. Vier Namen für ein Konto: uuid, id, userId, loginId](#71-vier-namen-für-ein-konto-uuid-id-userid-loginid)
+- [72. mount nimmt ein Konto](#72-mount-nimmt-ein-konto)
+- [73. Ein Mount, der bleibt](#73-ein-mount-der-bleibt)
+
 ## 1. C# auf .NET 10
 
-WinDAV ist in C# gegen `net10.0` geschrieben. Die Alternative wäre ein nativer Treiber in C oder C++ gewesen, der hier nichts einbringt: die Arbeit besteht aus HTTP, XML und Cache-Buchhaltung, nicht aus Kernelcode. Der Kernelanteil ist delegiert (siehe 13).
+WinDAV ist in C# gegen `net10.0` geschrieben. Die Alternative wäre ein nativer Treiber in C oder C++ gewesen, der hier nichts einbringt: die Arbeit besteht aus HTTP, XML und Cache-Buchhaltung, nicht aus Kernelcode. Der Kernelanteil ist delegiert (siehe [13](#13-winfsp-als-dateisystem-host)).
 
 Kosten der Umkehr: vollständige Neuschreibung.
 
@@ -124,9 +200,9 @@ Von Anfang an im Baum, vor den Pull Requests ([`e9fc90c`](https://github.com/ern
 
 Den Mount stellt WinFsp über seine offiziellen .NET-Bindings bereit. Die Alternative — ein Provider für das Windows Projected File System (ProjFS) — ist von der Anlage her leselastig und ergibt kein allgemeines Netzlaufwerk zum Lesen und Schreiben; einen Redirector im Kernelmodus zu schreiben liegt außerhalb des Rahmens eines Projekts dieser Größe.
 
-WinFsp steht unter GPLv3, die Lizenzwahl in 12 und diese hier sind also eine Entscheidung und nicht zwei.
+WinFsp steht unter GPLv3, die Lizenzwahl in [12](#12-gpl-30-or-later-reuse-dco) und diese hier sind also eine Entscheidung und nicht zwei.
 
-Geklärt durch den Spike in `tmp\WinDAV\spike\`: das Binding wird als NuGet-Paket referenziert, das ist Entscheidung 56. WinFsp 2.2B4 ist auf der Entwicklungsmaschine installiert, und das auf 2.1.25156 festgenagelte Binding spricht damit. Ein leeres Dateisystem hat aus einer gewöhnlichen Konsole heraus einen Laufwerksbuchstaben bekommen, `elevated no`, sowohl als lokale Platte als auch, mit gesetztem Präfix, als Netzlaufwerk. Das Mounten kostet keine Administratorrechte; der Installer braucht sie einmal.
+Geklärt durch den Spike in `tmp\WinDAV\spike\`: das Binding wird als NuGet-Paket referenziert, das ist Entscheidung [56](#56-winfsp-wird-als-nuget-bindung-eingebunden-der-treiber-ist-eine-mindestanforderung). WinFsp 2.2B4 ist auf der Entwicklungsmaschine installiert, und das auf 2.1.25156 festgenagelte Binding spricht damit. Ein leeres Dateisystem hat aus einer gewöhnlichen Konsole heraus einen Laufwerksbuchstaben bekommen, `elevated no`, sowohl als lokale Platte als auch, mit gesetztem Präfix, als Netzlaufwerk. Das Mounten kostet keine Administratorrechte; der Installer braucht sie einmal.
 
 Kosten der Umkehr: `WinDav.Fs` wäre das einzige Projekt, das sich ändert, und genau deswegen ist es ein eigenes Projekt.
 
@@ -216,7 +292,7 @@ Umgesetzt in [#4](https://github.com/ernolf/WinDAV/pull/4).
 
 `PutAsync` schickt den Rumpf über ein internes `StreamPayload : HttpContent` statt über `StreamContent`, weil `StreamContent` den übergebenen Strom schließt, sobald die Anfrage freigegeben wird.
 
-Die Regel ist dieselbe wie beim `HttpClient` in 16: was dem Aufrufer gehört, schließt der Aufrufer. Ein Wiederholungsversuch, ein zweites Schreiben aus derselben Quelle oder ein Weiterlesen nach dem Schreiben — alles bricht, wenn der Client still schließt, was er sich geliehen hat. `StreamPayload` nennt außerdem für suchbare Ströme eine `Content-Length`, was der Anfrage erspart, chunked hinauszugehen.
+Die Regel ist dieselbe wie beim `HttpClient` in [16](#16-davclient-besitzt-seinen-httpclient-nicht): was dem Aufrufer gehört, schließt der Aufrufer. Ein Wiederholungsversuch, ein zweites Schreiben aus derselben Quelle oder ein Weiterlesen nach dem Schreiben — alles bricht, wenn der Client still schließt, was er sich geliehen hat. `StreamPayload` nennt außerdem für suchbare Ströme eine `Content-Length`, was der Anfrage erspart, chunked hinauszugehen.
 
 Kosten der Umkehr: eine Klasse, an einer Stelle benutzt.
 
@@ -234,7 +310,7 @@ Umgesetzt in [#3](https://github.com/ernolf/WinDAV/pull/3), auf die Schreibverbe
 
 ## 24. Fehlschläge werden an der Naht übersetzt, nicht über sie hinweggetragen
 
-Innerhalb von `WinDav.Dav` ist jede Ablehnung eine `HttpRequestException` mit angehängtem Status, wie in 23 entschieden. Über `IStorageProvider` hinweg ist das nicht erlaubt. Ein Provider bildet ab, was sein Speicher gesagt hat, auf einen `ProviderError` und wirft eine `ProviderException`.
+Innerhalb von `WinDav.Dav` ist jede Ablehnung eine `HttpRequestException` mit angehängtem Status, wie in [23](#23-fehlschläge-reisen-als-httprequestexception-mit-angehängtem-status) entschieden. Über `IStorageProvider` hinweg ist das nicht erlaubt. Ein Provider bildet ab, was sein Speicher gesagt hat, auf einen `ProviderError` und wirft eine `ProviderException`.
 
 Ohne diese Übersetzung würden `WinDav.Core` und `WinDav.Fs` am Ende `HttpRequestException` fangen, und die Naht wäre Dekoration: der Compiler verböte weiterhin eine Referenz auf `WinDav.Dav`, während die Ausnahmetypen HTTP still zum Bestandteil des Vertrags machten. Das Original bleibt als `InnerException` für die Protokolle erreichbar, und nichts oberhalb des Providers darf davon abhängen.
 
@@ -286,7 +362,7 @@ Umgesetzt in [#7](https://github.com/ernolf/WinDAV/pull/7).
 
 `OpenReadAsync` liefert einen `DavContentStream`, nicht den nackten Rumpf. Ihn freizugeben gibt das `DavContent` frei und damit die Antwort.
 
-Der Rumpf einer noch offenen Antwort gehört zu dieser Antwort. Den nackten Strom herauszugeben ließe dem Aufrufer keinen Weg, die Verbindung freizugeben, und es käme unter Last als Auflauf von Sockets zurück, weit weg von dem Code, der es verursacht hat. Der Strom endet außerdem dort, wo der angefragte Bereich geendet hätte, und genau das macht Entscheidung 26 sowohl im 206- als auch im 200-Fall wahr.
+Der Rumpf einer noch offenen Antwort gehört zu dieser Antwort. Den nackten Strom herauszugeben ließe dem Aufrufer keinen Weg, die Verbindung freizugeben, und es käme unter Last als Auflauf von Sockets zurück, weit weg von dem Code, der es verursacht hat. Der Strom endet außerdem dort, wo der angefragte Bereich geendet hätte, und genau das macht Entscheidung [26](#26-openreadasync-verspricht-mehr-als-http-zusichert) sowohl im 206- als auch im 200-Fall wahr.
 
 Kosten der Umkehr: keine; die Klasse ist `internal`.
 
@@ -518,7 +594,7 @@ Das ist der Grund, warum OCS überhaupt vor `WinDav.Fs` kommt: ohne die Kennung 
 
 Kosten der Umkehr: hoch. Sie zu streichen hieße, Anmeldenamen als Pfadbestandteil zu verwenden, und das geht auf jeder Instanz schief, die E-Mail-Anmeldung erlaubt.
 
-In der Begründung abgelöst durch 54 und erneut durch 71; die Entscheidung bleibt stehen, der Grund hat sich geändert.
+In der Begründung abgelöst durch [54](#54-ein-konto-ist-ein-anmeldename-mit-seinem-passwort) und erneut durch [71](#71-vier-namen-für-ein-konto-uuid-id-userid-loginid); die Entscheidung bleibt stehen, der Grund hat sich geändert.
 
 Umgesetzt in [#14](https://github.com/ernolf/WinDAV/pull/14).
 
@@ -568,7 +644,7 @@ Die Oberfläche, die eine Anmeldung anstößt, öffnet nicht wortlos den Standar
 
 Der Grund ist die Anmeldung selbst. Wer in einem anderen Browser bereits mit dem richtigen Konto angemeldet ist, gewährt dort in einem Klick, während der Standardbrowser ihn durch die ganze Anmeldung samt zweitem Faktor schickt. Wer sich als jemand anderes anmelden will, braucht ein privates Fenster, und dorthin kommt er nur über die kopierte Adresse. Ein zweiter Rechner oder ein Telefon ist derselbe Fall.
 
-Was das für die Schichten heißt, steht in 50: `LoginFlowClient` liefert die Adresse und wartet, mehr nicht. Die Auswahl gehört zu `WinDav.Cli` und zur späteren Oberfläche. Das Kommandozeilenprogramm erfüllt es, indem es die Adresse ausgibt und den Standardbrowser öffnet; die Oberfläche erfüllt es mit dem Dialog, den NcDavTray heute schon hat — Auswahlliste, „Open the login page", „Copy URL", „Cancel", und das Fenster schließt sich von selbst, sobald der Server die Anmeldung bestätigt hat.
+Was das für die Schichten heißt, steht in [50](#50-der-browser-wird-nicht-in-der-herstellerschicht-geöffnet): `LoginFlowClient` liefert die Adresse und wartet, mehr nicht. Die Auswahl gehört zu `WinDav.Cli` und zur späteren Oberfläche. Das Kommandozeilenprogramm erfüllt es, indem es die Adresse ausgibt und den Standardbrowser öffnet; die Oberfläche erfüllt es mit dem Dialog, den NcDavTray heute schon hat — Auswahlliste, „Open the login page", „Copy URL", „Cancel", und das Fenster schließt sich von selbst, sobald der Server die Anmeldung bestätigt hat.
 
 Kosten der Umkehr: keine für die Schichten darunter, denn dort ändert sich nichts. Für den Benutzer ist es der Unterschied zwischen einer Anmeldung, die er führen kann, und einer, die ihn führt.
 
@@ -584,7 +660,7 @@ NcDavTray tut mehr als das: es erkennt dasselbe Konto unter zwei Schreibweisen w
 
 Die Kennung aus OCS behält trotzdem einen Zweck: sie sagt, zu welchem Konto eine Anmeldung gehört. Ein späterer Wartungsschritt kann damit anbieten, zwei Einträge zusammenzulegen, die unter der Haube dasselbe Konto sind. Zum Einhängen wird sie nicht gebraucht.
 
-Damit ist die Begründung aus 49 überholt: der Pfad wird nicht aus der Kennung gebaut. Die Entscheidung, die Kennung abzufragen, bleibt — mit diesem Grund statt jenem.
+Damit ist die Begründung aus [49](#49-gefragt-wird-nach-der-kennung-nicht-geglaubt-was-die-anmeldung-sagt) überholt: der Pfad wird nicht aus der Kennung gebaut. Die Entscheidung, die Kennung abzufragen, bleibt — mit diesem Grund statt jenem.
 
 Kosten der Umkehr: gering. Eine spätere Gleichschaltung setzt auf dem auf, was hier steht, und nimmt nichts zurück.
 
@@ -721,7 +797,7 @@ Umgesetzt in [#18](https://github.com/ernolf/WinDAV/pull/18).
 
 ## 64. Frei ist, was der Server sagt — gesamt ist frei plus belegt
 
-Windows verlangt für ein Laufwerk zwei Zahlen, und ein Konto ohne Kontingent hat nur eine davon: was es hält, ist eine Größe, was darin frei ist, ist keine. RFC 4331 hat für diesen Fall nichts vorgesehen — dort sind `quota-available-bytes` und `quota-used-bytes` eine Anzahl Bytes, und eine Anzahl ist nie negativ. Nextcloud antwortet trotzdem `-1`, `-2` oder `-3` (nicht ausgerechnet, unbekannt, kein Kontingent). Alle drei werden als Abwesenheit gelesen, so wie die Epoche bei `DAV:creationdate` (Entscheidung 63).
+Windows verlangt für ein Laufwerk zwei Zahlen, und ein Konto ohne Kontingent hat nur eine davon: was es hält, ist eine Größe, was darin frei ist, ist keine. RFC 4331 hat für diesen Fall nichts vorgesehen — dort sind `quota-available-bytes` und `quota-used-bytes` eine Anzahl Bytes, und eine Anzahl ist nie negativ. Nextcloud antwortet trotzdem `-1`, `-2` oder `-3` (nicht ausgerechnet, unbekannt, kein Kontingent). Alle drei werden als Abwesenheit gelesen, so wie die Epoche bei `DAV:creationdate` (Entscheidung [63](#63-ein-datum-auf-der-epoche-gilt-als-nicht-gesagt)).
 
 Gerechnet wird danach nach einer Regel: **frei** ist, was der Server sagt, sonst `Headroom`; **gesamt** ist frei plus belegt, wobei ein fehlendes Belegt als null in die Summe eingeht — nicht als Schätzung, sondern weil eine Summe ohne Summanden die Summe selbst ist.
 
@@ -735,7 +811,7 @@ Umgesetzt in [#19](https://github.com/ernolf/WinDAV/pull/19).
 
 ## 65. Name und Symbol werden geschrieben, nachgezogen und wieder weggenommen
 
-Entscheidung 58 legt fest, was der Explorer zeigen soll; hier steht, wie. Das Verfahren ist das aus NcDavTray, an drei Stellen bewusst enger gefasst.
+Entscheidung [58](#58-name-und-symbol-eines-mounts-gehören-dem-benutzer) legt fest, was der Explorer zeigen soll; hier steht, wie. Das Verfahren ist das aus NcDavTray, an drei Stellen bewusst enger gefasst.
 
 **Wo es liegt.** In `WinDav.Fs`, ohne neues Projekt. Es ist kein Dateisystem, aber es ist Teil dessen, was ein Mount nach außen darstellt, und es lebt und stirbt mit ihm. Ein eigenes Projekt dafür brächte eine Sperrdatei, einen Eintrag in der Lösung und einen Schritt mehr im Workflow, alles für zwei Klassen.
 
@@ -751,7 +827,7 @@ Entscheidung 58 legt fest, was der Explorer zeigen soll; hier steht, wie. Das Ve
 
 **Der Testschlüssel.** Der Konstruktor nimmt einen Präfix unter `HKCU`, unter den beide Pfade gelegt werden. Ohne ihn schreibt jeder Testlauf in die Shell dessen, der ihn startet. Unter einem eigenen Schlüssel unterbleibt auch die Meldung an die Shell, denn dort steht nichts, was sie lesen könnte.
 
-**Das Symbol wird noch nicht kopiert.** Entscheidung 58 will die gewählte `.ico` dorthin kopiert haben, wo auch die Favicons liegen. Solange es weder Favicon-Abruf noch Sammlung gibt, gibt es diesen Ort nicht; `--icon` nimmt den Pfad, wie er dasteht, absolut gemacht. Das Kopieren gehört in die Scheibe, die die Auswahl bringt — dort ist es auch erst nötig, weil die Datei dann aus einem beliebigen Ordner kommt.
+**Das Symbol wird noch nicht kopiert.** Entscheidung [58](#58-name-und-symbol-eines-mounts-gehören-dem-benutzer) will die gewählte `.ico` dorthin kopiert haben, wo auch die Favicons liegen. Solange es weder Favicon-Abruf noch Sammlung gibt, gibt es diesen Ort nicht; `--icon` nimmt den Pfad, wie er dasteht, absolut gemacht. Das Kopieren gehört in die Scheibe, die die Auswahl bringt — dort ist es auch erst nötig, weil die Datei dann aus einem beliebigen Ordner kommt.
 
 Kosten der Umkehr: keine für den Mount. Name und Symbol sind Einträge daneben; fällt das Ganze weg, heißt das Laufwerk wieder, wie Windows es nennt.
 
@@ -762,7 +838,7 @@ Die Gegenstücke in NcDavTray sind [`Apply-WebDavBranding`](https://github.com/e
 
 `SCOPE.md` §4 sagt „kein Sync-Client", und das bleibt so. Was daneben fehlte, ist die Zusage, die ein eingebundenes Laufwerk erst brauchbar macht: dass Blättern nicht wartet und dass eine große Datei nicht zweimal über die Leitung geht. Beides ist kein Synchronisieren, beides ist Zwischenspeichern — es sah nur deshalb nach Synchronisieren aus, weil der Windows-WebClient es so schlecht kann, dass man es für unmöglich hält.
 
-**Die Grenze, die es vom Sync-Client trennt: nichts überlebt einen Neustart.** Kein Vorrat, keine Kopie, kein Zustand. Damit gibt es nichts, was auseinanderlaufen kann, also auch nichts zu versöhnen: keinen Konfliktordner, keine zweite Wahrheit, keine Frage „welche Fassung gilt". Was auf der Platte liegt, ist ein Abfall des laufenden Mounts und wird mit ihm weggeräumt — Entscheidung 61 gilt auch für das, was er zwischenspeichert.
+**Die Grenze, die es vom Sync-Client trennt: nichts überlebt einen Neustart.** Kein Vorrat, keine Kopie, kein Zustand. Damit gibt es nichts, was auseinanderlaufen kann, also auch nichts zu versöhnen: keinen Konfliktordner, keine zweite Wahrheit, keine Frage „welche Fassung gilt". Was auf der Platte liegt, ist ein Abfall des laufenden Mounts und wird mit ihm weggeräumt — Entscheidung [61](#61-ein-mount-lebt-so-lange-wie-der-befehl-der-ihn-hält) gilt auch für das, was er zwischenspeichert.
 
 **Drei Teile, und sie sind nicht dasselbe.**
 
@@ -804,7 +880,7 @@ Noch nicht umgesetzt, und in keinem Issue verzeichnet.
 
 **Der wirkliche Grund für die Reihenfolge ist Prüfbarkeit.** Der DPAPI-Speicher ist ein Verzeichnis mit einer Datei je Geheimnis. Er nimmt seinen Pfad im Konstruktor entgegen, also läuft er im Test gegen ein Wegwerfverzeichnis, ohne im Profil des Entwicklers etwas zu hinterlassen und ohne dass ein abgebrochener Testlauf Reste in einem systemweiten Speicher lässt. Die Anmeldeinformationsverwaltung kann das nicht: sie ist ein Prozessweit sichtbarer Dienst mit einem flachen Namensraum, und ein Test dagegen schreibt in genau den Speicher, in dem auch die echten Geheimnisse des angemeldeten Benutzers liegen. Das ist der zweite Schritt wert, nicht der erste.
 
-**Das Geheimnis liegt getrennt von der Konfiguration, unter `%LOCALAPPDATA%`.** Also `%LOCALAPPDATA%\windav\secrets\<ref>.bin`, während `config.json` unter `%APPDATA%\windav\` bleibt (Entscheidung zur Konfiguration in §10 von `SCOPE.md`). Der Grund ist der Domänenfall: DPAPI verschlüsselt gegen einen Hauptschlüssel, der in `%APPDATA%\Microsoft\Protect\<SID>` liegt und nur mit einem servergespeicherten Profil mitwandert. Ein DPAPI-Blob, der neben der Konfiguration mitwandert und am Zielrechner nicht zu öffnen ist, ist eine Datei, die aussieht, als wäre sie da. Wer wirklich wandernde Geheimnisse braucht, bekommt sie über die Anmeldeinformationsverwaltung mit `CRED_PERSIST_ENTERPRISE`, und das ist genau der Fall, für den es den zweiten Speicher gibt. Der Ordner unter `%LOCALAPPDATA%` ist ohnehin nötig, weil der Inhaltscache aus 66 dort hingehört; es entsteht also keine zweite Wurzel, die es nicht sowieso gäbe.
+**Das Geheimnis liegt getrennt von der Konfiguration, unter `%LOCALAPPDATA%`.** Also `%LOCALAPPDATA%\windav\secrets\<ref>.bin`, während `config.json` unter `%APPDATA%\windav\` bleibt (Entscheidung zur Konfiguration in §10 von `SCOPE.md`). Der Grund ist der Domänenfall: DPAPI verschlüsselt gegen einen Hauptschlüssel, der in `%APPDATA%\Microsoft\Protect\<SID>` liegt und nur mit einem servergespeicherten Profil mitwandert. Ein DPAPI-Blob, der neben der Konfiguration mitwandert und am Zielrechner nicht zu öffnen ist, ist eine Datei, die aussieht, als wäre sie da. Wer wirklich wandernde Geheimnisse braucht, bekommt sie über die Anmeldeinformationsverwaltung mit `CRED_PERSIST_ENTERPRISE`, und das ist genau der Fall, für den es den zweiten Speicher gibt. Der Ordner unter `%LOCALAPPDATA%` ist ohnehin nötig, weil der Inhaltscache aus [66](#66-ein-vorrat-der-sich-wie-ein-sync-client-anfühlt-ohne-einer-zu-sein) dort hingehört; es entsteht also keine zweite Wurzel, die es nicht sowieso gäbe.
 
 **Was daraus folgt, wird ausgesprochen statt verschwiegen.** Auf einem zweiten Rechner mit servergespeichertem Profil ist das Konto da und das Geheimnis nicht. Dann sagt `AccountConnector` den Satz, der dafür schon geschrieben ist: das Konto verweist auf eine Anmeldeinformation, die nicht im Speicher ist. Das ist eine Anweisung — Konto neu anmelden oder auf den anderen Speicher umstellen — und keine Störung, die man raten muss.
 
@@ -824,7 +900,7 @@ Umgesetzt in [#22](https://github.com/ernolf/WinDAV/pull/22).
 
 **Zurückgegeben wird nur, was hier ausgegeben wurde.** Dafür steht `IssuedHere` am Konto. Ein Passwort, das der Benutzer mit `--user` selbst eingetippt hat, gehört ihm: er hat es im Webinterface angelegt, er kann es in einem zweiten Programm eingetragen haben, und es ungefragt zu widerrufen nähme ihm etwas weg, das nicht dieses Programm hergestellt hat. Der Name des Feldes vermeidet die Wörter für Anmeldedaten bewusst, denn der Test, der die Konfiguration danach absucht, ist ein Schutz und keine Formalie.
 
-**Widerrufen wird vor dem Schreiben der Konfiguration.** Die Anfrage authentifiziert sich mit dem Geheimnis selbst, es muss also noch da sein, und der Anmeldename, unter dem der Server es annimmt, ist der aus 54. Danach erst wird die Konfiguration gespeichert und zuletzt das örtliche Geheimnis gelöscht.
+**Widerrufen wird vor dem Schreiben der Konfiguration.** Die Anfrage authentifiziert sich mit dem Geheimnis selbst, es muss also noch da sein, und der Anmeldename, unter dem der Server es annimmt, ist der aus [54](#54-ein-konto-ist-ein-anmeldename-mit-seinem-passwort). Danach erst wird die Konfiguration gespeichert und zuletzt das örtliche Geheimnis gelöscht.
 
 **Ein Server, der sich weigert, hält das Entfernen nicht auf.** Ein Konto muss man auch dann loswerden, wenn der Server abgeschaltet, umgezogen oder unerreichbar ist, sonst ist ein Eintrag in der Konfiguration nur noch durch Editieren der Datei zu entfernen. Also: das Entfernen läuft durch, und eine Zeile auf dem Fehlerkanal nennt den Server und die Stelle im Webinterface, an der der Eintrag steht. Das ist eine Anweisung, kein Fehlschlag; der Rückgabewert bleibt 0.
 
@@ -844,13 +920,13 @@ Zwei Dinge waren an der Buchführung falsch, und beide zeigen sich, sobald man d
 
 **Nachgesehen, wie NcDavTray es macht.** In `src/csharp/NcDavTray.WinForms/Forms/SettingsForm.cs` bekommt jedes Konto beim Anlegen `new AccountId(Guid.NewGuid().ToString("D"))`, also eine Kennung ohne jeden Bezug zu Server oder Benutzer, und daneben steht in `AccountConfig` ein eigenes Feld `CredentialKey`, unter dem das DPAPI-geschützte Passwort zu finden ist. Ein zweites Konto mit demselben Rechnernamen und demselben Benutzernamen wird dort abgelehnt (`message.account_duplicate`), bevor irgendetwas angelegt wird. Die Mounts hängen als `Mappings` unter dem Konto; ein Konto zu duplizieren heißt dort, ein weiteres Mapping anzulegen, nicht ein weiteres Konto.
 
-**Das Geheimnis bekommt einen eigenen Schlüssel.** Bisher war `secretRef` gleich der Kennung des Kontos, also `benutzer@server`. Damit war der Dateiname im Geheimnisspeicher ein vom Benutzer gewählter Text: er muss in den Zeichenvorrat aus 68 passen, er ändert sich, sobald man ein Konto umbenennen können will, und zwei Konten mit derselben abgeleiteten Kennung greifen auf dieselbe Datei. Ab jetzt ist `secretRef` ein `Guid.NewGuid().ToString("N")`, 32 Stellen Hexadezimal, undurchsichtig und ohne Aussage. Er ist immer ein gültiger Dateiname, er kollidiert nicht, und er überlebt jede Umbenennung. Bestehende Konten behalten ihre bisherige Referenz; migriert wird nichts, weil sie nur nachgeschlagen und nie abgeleitet wird.
+**Das Geheimnis bekommt einen eigenen Schlüssel.** Bisher war `secretRef` gleich der Kennung des Kontos, also `benutzer@server`. Damit war der Dateiname im Geheimnisspeicher ein vom Benutzer gewählter Text: er muss in den Zeichenvorrat aus [68](#68-zwei-geheimnisspeicher-hinter-einer-naht-dpapi-zuerst) passen, er ändert sich, sobald man ein Konto umbenennen können will, und zwei Konten mit derselben abgeleiteten Kennung greifen auf dieselbe Datei. Ab jetzt ist `secretRef` ein `Guid.NewGuid().ToString("N")`, 32 Stellen Hexadezimal, undurchsichtig und ohne Aussage. Er ist immer ein gültiger Dateiname, er kollidiert nicht, und er überlebt jede Umbenennung. Bestehende Konten behalten ihre bisherige Referenz; migriert wird nichts, weil sie nur nachgeschlagen und nie abgeleitet wird.
 
 **Die Kennung des Kontos bleibt ein Name.** Hier wird NcDavTray bewusst nicht kopiert. Dort ist die Kennung eine GUID, weil niemand sie je sieht: die Oberfläche zeigt eine Liste, und man klickt eine Zeile an. Hier ist sie das Argument von `account remove` und der Wert von `mount.account`, wird also getippt. Eine GUID an dieser Stelle wäre nicht gründlicher, sondern nur unbenutzbar. Getrennt wird deshalb nicht Kennung von Konto, sondern Kennung von Geheimnis.
 
 **Ein zweites Konto für denselben Server und denselben Benutzer wird abgelehnt.** Verglichen wird der Rechnername und der Anmeldename, beides ohne Rücksicht auf Groß- und Kleinschreibung, wie in NcDavTray. Zwei Mounts desselben Kontos sind zwei Mounts und kein zweites Konto. Die Prüfung auf die Kennung bleibt daneben bestehen, denn ein Mount nennt ein Konto beim Namen. Eine Lücke bleibt: wer dasselbe Konto einmal unter der E-Mail-Adresse und einmal unter der Kurzform anlegt und dabei beide Male ein eigenes `--id` angibt, kommt vorbei. Das zu schließen hieße, die kanonische Kennung aus OCS mitzuschreiben; das ist ein Feld mehr im Schema für einen Fall, den nur erreicht, wer ihn absichtlich herstellt.
 
-**Abgelehnt wird erst, nachdem zurückgegeben wurde.** Beim Login Flow steht der Benutzername erst fest, wenn das Passwort bereits ausgegeben ist. Eine Ablehnung an dieser Stelle würde also genau das hinterlassen, was 69 abschafft. Deshalb wird das eben erhaltene Passwort widerrufen und danach abgelehnt.
+**Abgelehnt wird erst, nachdem zurückgegeben wurde.** Beim Login Flow steht der Benutzername erst fest, wenn das Passwort bereits ausgegeben ist. Eine Ablehnung an dieser Stelle würde also genau das hinterlassen, was [69](#69-was-eine-anmeldung-ausgegeben-hat-wird-beim-entfernen-zurückgegeben) abschafft. Deshalb wird das eben erhaltene Passwort widerrufen und danach abgelehnt.
 
 Kosten der Umkehr: gering. Der Schlüssel ist eine Zeile beim Anlegen, die Ablehnung eine Prüfung an einer Stelle.
 
@@ -869,13 +945,13 @@ Ein Konto hatte bisher einen Namen für zwei Aufgaben und eine Kennung, die zugl
 - `userId` — die kanonische Kennung des Benutzers, aus OCS. Sie steht im DAV-Pfad.
 - `loginId` — die Schreibweise, unter der das App-Passwort angenommen wird. Sie steht in der Anmeldung.
 
-**Der Pfad nimmt die kanonische Kennung, die Anmeldung die Anmeldeschreibweise.** `remote.php/dav/files/<userId>` trägt immer die kurze Kennung, weil die Ordnerstruktur auf dem Server so heißt; ist die Kennung selbst eine E-Mail-Adresse, steht dort eben diese. Die Anmeldung dagegen verlangt genau die Schreibweise, unter der das Passwort ausgegeben wurde — auf dem Server des Benutzers belegt, `App token login name does not match` bei jeder anderen. 54 hatte diesen Widerspruch aufgelöst, indem es den Anmeldenamen für beides nahm; das war eine Notlösung und ist hiermit abgelöst. Ebenso 49: das Konto wird nach der Anmeldeschreibweise benannt und nicht nach der kanonischen Kennung, denn genau der Unterschied soll sichtbar sein, so wie ihn das Webfrontend auch zeigt.
+**Der Pfad nimmt die kanonische Kennung, die Anmeldung die Anmeldeschreibweise.** `remote.php/dav/files/<userId>` trägt immer die kurze Kennung, weil die Ordnerstruktur auf dem Server so heißt; ist die Kennung selbst eine E-Mail-Adresse, steht dort eben diese. Die Anmeldung dagegen verlangt genau die Schreibweise, unter der das Passwort ausgegeben wurde — auf dem Server des Benutzers belegt, `App token login name does not match` bei jeder anderen. [54](#54-ein-konto-ist-ein-anmeldename-mit-seinem-passwort) hatte diesen Widerspruch aufgelöst, indem es den Anmeldenamen für beides nahm; das war eine Notlösung und ist hiermit abgelöst. Ebenso [49](#49-gefragt-wird-nach-der-kennung-nicht-geglaubt-was-die-anmeldung-sagt): das Konto wird nach der Anmeldeschreibweise benannt und nicht nach der kanonischen Kennung, denn genau der Unterschied soll sichtbar sein, so wie ihn das Webfrontend auch zeigt.
 
 **`uuid` statt `guid` als Feldname.** Gemeint ist dasselbe. `Guid` als Name eines öffentlichen Members lässt CA1720 anschlagen — die Zeichenkette steht in der Liste von `Microsoft.CodeAnalysis.NetAnalyzers`, nachgesehen statt geraten —, und der Bau lässt keine Warnung durch. `Uuid` steht nicht in dieser Liste. Der Wert ist ein `System.Guid` in seiner üblichen Schreibweise.
 
 **Mounts zeigen auf die `uuid`.** Ein Mount muss ein Umbenennen und ein Zusammenführen überstehen, ohne dass jemand ihn anfasst; das ist der Grund, aus dem es die Identität überhaupt gibt. Auf der Befehlszeile wird weiterhin der Name genannt und beim Anlegen aufgelöst.
 
-**Zwei Türen zu einem Konto.** Erkannt wird an Host und `userId`. Ist auch die `loginId` dieselbe, ist es ein echtes Duplikat und wird abgelehnt. Unterscheidet sie sich, ist es dieselbe Person durch eine andere Tür: WinDAV sagt das und fragt, ob das zweite Konto trotzdem angelegt werden soll, mit der Vorgabe Nein. NcDavTray lehnt an dieser Stelle grundsätzlich ab; hier ist die Wahl beim Benutzer, weil beide Varianten sichtbar bleiben sollen statt wegdefiniert zu werden. Bei Nein wird das eben ausgegebene App-Passwort nach 69 zurückgegeben, bevor abgelehnt wird.
+**Zwei Türen zu einem Konto.** Erkannt wird an Host und `userId`. Ist auch die `loginId` dieselbe, ist es ein echtes Duplikat und wird abgelehnt. Unterscheidet sie sich, ist es dieselbe Person durch eine andere Tür: WinDAV sagt das und fragt, ob das zweite Konto trotzdem angelegt werden soll, mit der Vorgabe Nein. NcDavTray lehnt an dieser Stelle grundsätzlich ab; hier ist die Wahl beim Benutzer, weil beide Varianten sichtbar bleiben sollen statt wegdefiniert zu werden. Bei Nein wird das eben ausgegebene App-Passwort nach [69](#69-was-eine-anmeldung-ausgegeben-hat-wird-beim-entfernen-zurückgegeben) zurückgegeben, bevor abgelehnt wird.
 
 **Die Befehlszeile zeigt die `uuid` und nimmt sie entgegen.** Verborgen bleibt sie nur dort, wo geklickt wird. Auf der Befehlszeile ist sie sichtbar, weil sie in der Konfigurationsdatei steht: `mounts[].account` trägt sie, und eine Meldung wie „names the account '…', which does not exist" ist nur dann auflösbar, wenn sich nachschlagen lässt, zu welchem Konto sie gehört. `account list` bekommt deshalb eine Spalte dafür. `account remove` nimmt beides an: erst wird der Name verglichen, dann die Identität, in jeder üblichen Schreibweise eines UUID. Ein Skript, das ein Konto über die `uuid` anspricht, überlebt damit dessen Umbenennung — genau wozu die Identität da ist. Die spätere Oberfläche zeigt weiterhin den Namen und nie die `uuid`, wie NcDavTray es auch hält.
 
@@ -883,7 +959,7 @@ Ein Konto hatte bisher einen Namen für zwei Aufgaben und eine Kennung, die zugl
 
 **Keine Migration und kein Versionssprung.** Es gibt keine Veröffentlichung, also gibt es keine Konfiguration in der Welt, die die alte Form hat. Die kanonische `userId` steht offline nirgends und käme nur vom Server; Code, der einmal läuft und nie wieder, bleibt ungeschrieben. Das eine vorhandene Konto wird neu angelegt.
 
-Aus 70 bleibt der eigene Schlüssel für das Geheimnis bestehen: `secretRef` ist weiterhin ein eigener, undurchsichtiger Wert und nicht die `uuid`, weil die Identität eines Kontos und der Ort seines Geheimnisses zwei Fragen sind — ein erneuter Login tauscht das eine aus, ohne das andere anzurühren.
+Aus [70](#70-ein-konto-ist-server-und-benutzer-und-sein-geheimnis-liegt-unter-einem-eigenen-schlüssel) bleibt der eigene Schlüssel für das Geheimnis bestehen: `secretRef` ist weiterhin ein eigener, undurchsichtiger Wert und nicht die `uuid`, weil die Identität eines Kontos und der Ort seines Geheimnisses zwei Fragen sind — ein erneuter Login tauscht das eine aus, ohne das andere anzurühren.
 
 Kosten der Umkehr: mittel. Es sind zwei Felder mehr im Schema und ein Feld mit anderer Bedeutung; solange nichts veröffentlicht ist, kostet jede Änderung daran nur das Neuanlegen der Konten.
 
@@ -891,7 +967,7 @@ Umgesetzt in [#22](https://github.com/ernolf/WinDAV/pull/22).
 
 ## 72. `mount` nimmt ein Konto
 
-Die Konten liegen seit 71 in der Konfiguration, und kein Mount benutzt sie. `windav mount` tippt weiterhin Adresse und Anmeldenamen aus und fragt bei jedem Start nach dem Passwort. Der `AccountConnector` steht fertig und geprüft im Kern und hat keinen Aufrufer. Das wird jetzt zusammengeführt: `windav mount --account <id|uuid>`.
+Die Konten liegen seit [71](#71-vier-namen-für-ein-konto-uuid-id-userid-loginid) in der Konfiguration, und kein Mount benutzt sie. `windav mount` tippt weiterhin Adresse und Anmeldenamen aus und fragt bei jedem Start nach dem Passwort. Der `AccountConnector` steht fertig und geprüft im Kern und hat keinen Aufrufer. Das wird jetzt zusammengeführt: `windav mount --account <id|uuid>`.
 
 **Das Konto entscheidet über den Speicher, der Mount über das Fenster.** Aus dem Konto kommen Server, Provider, `userId`, `loginId` und die Anmeldeinformation; aus der Befehlszeile kommen `--path`, `--mount`, `--label`, `--icon`, `--prefix` und `--local`. `--account` schließt deshalb die Adresse, `--provider`, `--user` und `--anonymous` aus. Eine dieser Optionen neben einem Konto könnte nur zweierlei bedeuten: dasselbe noch einmal, dann sagt sie nichts, oder etwas anderes, dann gewinnt trotzdem das Konto. Beides ist schlechter als eine Ablehnung.
 
@@ -901,11 +977,11 @@ Die Konten liegen seit 71 in der Konfiguration, und kein Mount benutzt sie. `win
 
 **Der `AccountConnector` bekommt eine zweite Tür.** Bisher führt der einzige Weg über eine Mount-Kennung aus der Konfiguration. In dieser Scheibe gibt es noch keine gespeicherten Mounts, wohl aber ein Konto und einen Pfad. Also: verbinden über Konto und Pfad ist das Verfahren, und der Weg über die Mount-Kennung schlägt beides nach und ruft es auf. Das ist keine Abkürzung an ihm vorbei, sondern seine untere Hälfte.
 
-**Der getippte Weg fragt jetzt ebenfalls nach der kanonischen Kennung.** Bisher setzt er nur `UserId` aus dem, was bei `--user` stand. Nach 71 ist das die Anmeldeschreibweise, und für `--user vorname.name@example.com` baut der Provider daraus `remote.php/dav/files/vorname.name@example.com` — ein Pfad, den es auf dem Server nicht gibt. Bei einem Nextcloud-Speicher wird deshalb auch hier OCS nach der kanonischen Kennung gefragt, mit demselben Aufruf, den `account add` benutzt; die getippte Schreibweise geht als `loginId` in die Anmeldung. Der gemeinsame Aufruf steht dafür in einer eigenen Klasse, statt zweimal dazustehen.
+**Der getippte Weg fragt jetzt ebenfalls nach der kanonischen Kennung.** Bisher setzt er nur `UserId` aus dem, was bei `--user` stand. Nach [71](#71-vier-namen-für-ein-konto-uuid-id-userid-loginid) ist das die Anmeldeschreibweise, und für `--user vorname.name@example.com` baut der Provider daraus `remote.php/dav/files/vorname.name@example.com` — ein Pfad, den es auf dem Server nicht gibt. Bei einem Nextcloud-Speicher wird deshalb auch hier OCS nach der kanonischen Kennung gefragt, mit demselben Aufruf, den `account add` benutzt; die getippte Schreibweise geht als `loginId` in die Anmeldung. Der gemeinsame Aufruf steht dafür in einer eigenen Klasse, statt zweimal dazustehen.
 
-**Der Name des Laufwerks entsteht erst, wenn der Speicher feststeht.** 58 bleibt gültig — ganzes Konto heißt `benutzer@server`, ein Ordner darunter heißt wie der Ordner —, nur der Zeitpunkt ändert sich: abgeleitet wird nach der Auflösung und aus der kanonischen Kennung, nicht aus dem, was getippt wurde. Sonst hieße das Laufwerk `vorname.name@example.com@server`, während im Pfad `benutzer` steht. Beide Wege benutzen dieselbe Ableitung, und ein Konto-Mount kommt so ohne eigene Namensregel aus.
+**Der Name des Laufwerks entsteht erst, wenn der Speicher feststeht.** [58](#58-name-und-symbol-eines-mounts-gehören-dem-benutzer) bleibt gültig — ganzes Konto heißt `benutzer@server`, ein Ordner darunter heißt wie der Ordner —, nur der Zeitpunkt ändert sich: abgeleitet wird nach der Auflösung und aus der kanonischen Kennung, nicht aus dem, was getippt wurde. Sonst hieße das Laufwerk `vorname.name@example.com@server`, während im Pfad `benutzer` steht. Beide Wege benutzen dieselbe Ableitung, und ein Konto-Mount kommt so ohne eigene Namensregel aus.
 
-**`mount` schreibt nichts.** Kein Eintrag unter `mounts[]`, kein Anfassen der Konfiguration; gelesen wird nur. Ein Mount, der sich merkt, dass es ihn gibt, ist die nächste Scheibe, und dorthin gehört auch `account unify` aus 71, weil es dann zum ersten Mal etwas umzuziehen gibt.
+**`mount` schreibt nichts.** Kein Eintrag unter `mounts[]`, kein Anfassen der Konfiguration; gelesen wird nur. Ein Mount, der sich merkt, dass es ihn gibt, ist die nächste Scheibe, und dorthin gehört auch `account unify` aus [71](#71-vier-namen-für-ein-konto-uuid-id-userid-loginid), weil es dann zum ersten Mal etwas umzuziehen gibt.
 
 Kosten der Umkehr: gering. Es ist eine Option, ein zweiter Einstieg in eine vorhandene Klasse und eine Verschiebung des Zeitpunkts, an dem der Name abgeleitet wird.
 
@@ -913,7 +989,7 @@ Umgesetzt in [#23](https://github.com/ernolf/WinDAV/pull/23).
 
 ## 73. Ein Mount, der bleibt
 
-Seit 72 nimmt `mount` ein Konto entgegen und schreibt nichts. Was einmal getippt wurde, wird jedes Mal wieder getippt, und der Zweig `mounts[]` der Konfiguration — den der Validator prüft und den der `AccountConnector` lesen kann — wird von nichts geschrieben. Diese Scheibe schließt das: `mount add`, `mount list`, `mount remove` und `windav mount <mount>`.
+Seit [72](#72-mount-nimmt-ein-konto) nimmt `mount` ein Konto entgegen und schreibt nichts. Was einmal getippt wurde, wird jedes Mal wieder getippt, und der Zweig `mounts[]` der Konfiguration — den der Validator prüft und den der `AccountConnector` lesen kann — wird von nichts geschrieben. Diese Scheibe schließt das: `mount add`, `mount list`, `mount remove` und `windav mount <mount>`.
 
 **Vier Verben unter einem Wort.** Gelesen wird das erste Wort nach `mount`: `add`, `list` oder `remove` ist Verwaltung; was mit `http://` oder `https://` beginnt, ist eine Adresse wie bisher; alles andere ist der Name eines gespeicherten Mounts; steht gar nichts da, entscheidet `--account`. Damit ein Name nie in den Verwaltungszweig fällt, sind die drei Wörter als Name eines Mounts abgelehnt, und ebenso ein Name, der wie eine Adresse aussieht: er wäre nie wieder aufzurufen.
 
@@ -921,13 +997,13 @@ Seit 72 nimmt `mount` ein Konto entgegen und schreibt nichts. Was einmal getippt
 
 **Ein gespeicherter Mount hält, was ein getippter kann.** Dazu kommen `label`, `iconPath`, `networkPrefix` und `local`. Ohne sie wäre das Aufschreiben ein Verlust: was beim Ausprobieren eingestellt war, fiele beim Ablegen weg, und ein Mount aus der Datei sähe anders aus als derselbe Mount von Hand.
 
-**Ein gespeicherter Mount nimmt keine Optionen.** `windav mount <mount>` liest alles aus seiner Zeile. Dieselbe Begründung wie in 72 für `--account`: eine Option daneben sagt entweder dasselbe noch einmal, dann sagt sie nichts, oder etwas anderes, dann gewinnt trotzdem die Datei. Geändert wird mit `remove` und `add`; ein `mount edit`, das dieselben Optionen ein drittes Mal führt, wird nicht gebaut, solange die Zeile von Hand lesbar ist.
+**Ein gespeicherter Mount nimmt keine Optionen.** `windav mount <mount>` liest alles aus seiner Zeile. Dieselbe Begründung wie in [72](#72-mount-nimmt-ein-konto) für `--account`: eine Option daneben sagt entweder dasselbe noch einmal, dann sagt sie nichts, oder etwas anderes, dann gewinnt trotzdem die Datei. Geändert wird mit `remove` und `add`; ein `mount edit`, das dieselben Optionen ein drittes Mal führt, wird nicht gebaut, solange die Zeile von Hand lesbar ist.
 
 **Der Mountpunkt wird freiwillig.** Bisher verlangt der Validator genau eines von `driveLetter` und `directory`. Auf der Befehlszeile ist `--mount` optional und bedeutet „der nächste freie Buchstabe"; die Einstellungen des Dateisystems können das, WinFsp kann das. Ein gespeicherter Mount, der es nicht darf, verbietet, was darunter längst geht. Beides zugleich bleibt ein Fehler.
 
 **`mount add` fragt keinen Server.** Kein Netz und keine Eingabeaufforderung: das Konto ist bereits angelegt, alles Übrige ist Text. Ein Mount lässt sich damit auch dann aufschreiben, wenn der Server gerade nicht erreichbar ist. Geprüft wird, was sich ohne Netz prüfen lässt — dass es das Konto gibt, dass der Name frei ist, dass die Icon-Datei da ist, dass `--local` und `--prefix` nicht nebeneinanderstehen.
 
-**`mount list` zeigt einen Zustand, wo ein Wert die Zeile sprengt.** `ICON` steht auf `none`, `set` oder `missing`, wie `CREDENTIAL` bei `account list`: ein Icon, das inzwischen verschoben wurde, ist so zu sehen, statt sich erst als leeres Symbol am Laufwerk zu zeigen. Ein Feld, das leer steht, heißt „Vorgabe" — der Name wird dann nach 58 abgeleitet, der Netzname ebenso.
+**`mount list` zeigt einen Zustand, wo ein Wert die Zeile sprengt.** `ICON` steht auf `none`, `set` oder `missing`, wie `CREDENTIAL` bei `account list`: ein Icon, das inzwischen verschoben wurde, ist so zu sehen, statt sich erst als leeres Symbol am Laufwerk zu zeigen. Ein Feld, das leer steht, heißt „Vorgabe" — der Name wird dann nach [58](#58-name-und-symbol-eines-mounts-gehören-dem-benutzer) abgeleitet, der Netzname ebenso.
 
 **`readOnly` bekommt keinen Schalter.** Das Feld steht seit der Konfigurationsscheibe im Schema und wird von nichts gelesen; auf dieser Stufe ist ohnehin jeder Mount nur lesend. Ein Schalter, der nichts bewirkt, wäre schlechter als ein Feld, das niemand setzt. Es bleibt unangetastet, bis Stufe 3 eine Zusage daraus macht.
 

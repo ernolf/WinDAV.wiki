@@ -4,9 +4,85 @@ Every entry here is load-bearing: something else in the repository already depen
 
 The project language is English throughout — source, comments, identifiers, commit messages, issues and these entries. That one predates the numbering; it was never up for decision.
 
+## Contents
+
+- [1. C# on .NET 10](#1-c-on-net-10)
+- [2. The product name lives in exactly one place](#2-the-product-name-lives-in-exactly-one-place)
+- [3. Namespaces are literal, not derived](#3-namespaces-are-literal-not-derived)
+- [4. The project graph](#4-the-project-graph)
+- [5. net10.0 is the default target, -windows is opt-in](#5-net100-is-the-default-target--windows-is-opt-in)
+- [6. .slnx as the solution format](#6-slnx-as-the-solution-format)
+- [7. Central Package Management with lock files](#7-central-package-management-with-lock-files)
+- [8. Warnings are errors; formatting is a separate gate](#8-warnings-are-errors-formatting-is-a-separate-gate)
+- [9. Build output in artifacts/](#9-build-output-in-artifacts)
+- [10. Versioning from git tags](#10-versioning-from-git-tags)
+- [11. LF in the working tree, on every platform](#11-lf-in-the-working-tree-on-every-platform)
+- [12. GPL-3.0-or-later, REUSE, DCO](#12-gpl-30-or-later-reuse-dco)
+- [13. WinFsp as the file system host](#13-winfsp-as-the-file-system-host)
+- [14. xunit.v3 on Microsoft.Testing.Platform](#14-xunitv3-on-microsofttestingplatform)
+- [15. InvariantGlobalization is deliberately not set](#15-invariantglobalization-is-deliberately-not-set)
+- [16. DavClient does not own its HttpClient](#16-davclient-does-not-own-its-httpclient)
+- [17. Only 207 is an answer](#17-only-207-is-an-answer)
+- [18. No named properties means allprop](#18-no-named-properties-means-allprop)
+- [19. The XML declaration is a literal, not something XDocument writes](#19-the-xml-declaration-is-a-literal-not-something-xdocument-writes)
+- [20. DavContent owns the response; the body stays a stream](#20-davcontent-owns-the-response-the-body-stays-a-stream)
+- [21. A range request accepts 200 as well as 206](#21-a-range-request-accepts-200-as-well-as-206)
+- [22. A stream handed to the client is never closed by it](#22-a-stream-handed-to-the-client-is-never-closed-by-it)
+- [23. Failures travel as HttpRequestException with the status attached](#23-failures-travel-as-httprequestexception-with-the-status-attached)
+- [24. Failures are translated at the seam, not carried across it](#24-failures-are-translated-at-the-seam-not-carried-across-it)
+- [25. One path form, fixed at the seam](#25-one-path-form-fixed-at-the-seam)
+- [26. OpenReadAsync promises more than HTTP guarantees](#26-openreadasync-promises-more-than-http-guarantees)
+- [27. Absence is an exception, not a null](#27-absence-is-an-exception-not-a-null)
+- [28. A path from outside never leaves the base](#28-a-path-from-outside-never-leaves-the-base)
+- [29. What the seam hands out owns the response](#29-what-the-seam-hands-out-owns-the-response)
+- [30. A status is read in the light of the verb](#30-a-status-is-read-in-the-light-of-the-verb)
+- [31. A rule that does not fit is switched off by name, with the reason next to it](#31-a-rule-that-does-not-fit-is-switched-off-by-name-with-the-reason-next-to-it)
+- [32. The protocol lives in WinDav.Dav, the vendor in the provider](#32-the-protocol-lives-in-windavdav-the-vendor-in-the-provider)
+- [33. Extra headers are a parameter of the client, not knowledge in it](#33-extra-headers-are-a-parameter-of-the-client-not-knowledge-in-it)
+- [34. Chunked upload is used only where it is safe](#34-chunked-upload-is-used-only-where-it-is-safe)
+- [35. A chunk is read into a borrowed buffer](#35-a-chunk-is-read-into-a-borrowed-buffer)
+- [36. The product name lives in the build, not in the source](#36-the-product-name-lives-in-the-build-not-in-the-source)
+- [37. The configuration file has no room for a secret](#37-the-configuration-file-has-no-room-for-a-secret)
+- [38. A configuration nobody can act on is refused whole, with all the reasons at once](#38-a-configuration-nobody-can-act-on-is-refused-whole-with-all-the-reasons-at-once)
+- [39. The settings catalogue is written by hand and guarded by tests](#39-the-settings-catalogue-is-written-by-hand-and-guarded-by-tests)
+- [40. The seam between core and transport carries no HTTP](#40-the-seam-between-core-and-transport-carries-no-http)
+- [41. The connection is what gets closed](#41-the-connection-is-what-gets-closed)
+- [42. Three settings in the transport, and none of them is taste](#42-three-settings-in-the-transport-and-none-of-them-is-taste)
+- [43. Connect sends nothing](#43-connect-sends-nothing)
+- [44. What crosses the seam is translated](#44-what-crosses-the-seam-is-translated)
+- [45. Permissions are what may be done, and null is not None](#45-permissions-are-what-may-be-done-and-null-is-not-none)
+- [46. Two narrow hooks instead of a copied object construction](#46-two-narrow-hooks-instead-of-a-copied-object-construction)
+- [47. What is asked for is what has a consumer](#47-what-is-asked-for-is-what-has-a-consumer)
+- [48. OCS version 2, and the envelope is read before the payload](#48-ocs-version-2-and-the-envelope-is-read-before-the-payload)
+- [49. The user id is asked for, not inferred from the login](#49-the-user-id-is-asked-for-not-inferred-from-the-login)
+- [50. The browser is not opened in the vendor layer](#50-the-browser-is-not-opened-in-the-vendor-layer)
+- [51. A poll that has not been granted is the normal case, not an error](#51-a-poll-that-has-not-been-granted-is-the-normal-case-not-an-error)
+- [52. The app password is deleted, but not insisted upon](#52-the-app-password-is-deleted-but-not-insisted-upon)
+- [53. The browser is chosen, and the address can be copied](#53-the-browser-is-chosen-and-the-address-can-be-copied)
+- [54. An account is a login name with its password](#54-an-account-is-a-login-name-with-its-password)
+- [55. Hrefs are decoded and compared segment by segment](#55-hrefs-are-decoded-and-compared-segment-by-segment)
+- [56. WinFsp is referenced as a NuGet binding; the driver is a minimum requirement](#56-winfsp-is-referenced-as-a-nuget-binding-the-driver-is-a-minimum-requirement)
+- [57. A mount is a network drive but can appear as a local disk](#57-a-mount-is-a-network-drive-but-can-appear-as-a-local-disk)
+- [58. The name and the icon of a mount belong to the user](#58-the-name-and-the-icon-of-a-mount-belong-to-the-user)
+- [59. The remote path is set once, and on the provider](#59-the-remote-path-is-set-once-and-on-the-provider)
+- [60. A password is asked for, never passed in](#60-a-password-is-asked-for-never-passed-in)
+- [61. A mount lives as long as the command that holds it](#61-a-mount-lives-as-long-as-the-command-that-holds-it)
+- [62. A failure is a sentence and a number](#62-a-failure-is-a-sentence-and-a-number)
+- [63. A date on the epoch counts as not stated](#63-a-date-on-the-epoch-counts-as-not-stated)
+- [64. Free is what the server says; total is free plus used](#64-free-is-what-the-server-says-total-is-free-plus-used)
+- [65. Name and icon are written, re-applied and taken away again](#65-name-and-icon-are-written-re-applied-and-taken-away-again)
+- [66. A store that feels like a sync client without being one](#66-a-store-that-feels-like-a-sync-client-without-being-one)
+- [67. One interface, and in the same product](#67-one-interface-and-in-the-same-product)
+- [68. Two secret stores behind one seam, DPAPI first](#68-two-secret-stores-behind-one-seam-dpapi-first)
+- [69. What a login issued is handed back when it is removed](#69-what-a-login-issued-is-handed-back-when-it-is-removed)
+- [70. An account is a server and a user, and its secret sits under a key of its own](#70-an-account-is-a-server-and-a-user-and-its-secret-sits-under-a-key-of-its-own)
+- [71. Four names for an account: uuid, id, userId, loginId](#71-four-names-for-an-account-uuid-id-userid-loginid)
+- [72. mount takes an account](#72-mount-takes-an-account)
+- [73. A mount that stays](#73-a-mount-that-stays)
+
 ## 1. C# on .NET 10
 
-WinDAV is written in C# against `net10.0`. The alternative was a native driver in C or C++, which buys nothing here: the work is HTTP, XML and cache bookkeeping, not kernel code. The kernel part is delegated (see 13).
+WinDAV is written in C# against `net10.0`. The alternative was a native driver in C or C++, which buys nothing here: the work is HTTP, XML and cache bookkeeping, not kernel code. The kernel part is delegated (see [13](#13-winfsp-as-the-file-system-host)).
 
 Cost of reversal: total rewrite.
 
@@ -124,9 +200,9 @@ In the tree from the start, before pull requests ([`e9fc90c`](https://github.com
 
 The mount is provided by WinFsp through its official .NET bindings. The alternative — a Windows Projected File System (ProjFS) provider — is read-heavy by design and does not give a general read/write network drive; writing a kernel-mode redirector is out of scope for a project of this size.
 
-WinFsp is GPLv3, so the licence choice in 12 and this one are one decision, not two.
+WinFsp is GPLv3, so the licence choice in [12](#12-gpl-30-or-later-reuse-dco) and this one are one decision, not two.
 
-Settled by the spike: the binding is referenced as a NuGet package, which is decision 56. WinFsp 2.2B4 is installed on the development machine, and the binding pinned at 2.1.25156 talks to it. An empty file system took a drive letter from an ordinary console, `elevated no`, both as a local disk and, with a prefix set, as a network drive. Mounting costs no administrator rights; the installer needs them once.
+Settled by the spike: the binding is referenced as a NuGet package, which is decision [56](#56-winfsp-is-referenced-as-a-nuget-binding-the-driver-is-a-minimum-requirement). WinFsp 2.2B4 is installed on the development machine, and the binding pinned at 2.1.25156 talks to it. An empty file system took a drive letter from an ordinary console, `elevated no`, both as a local disk and, with a prefix set, as a network drive. Mounting costs no administrator rights; the installer needs them once.
 
 Cost of reversal: `WinDav.Fs` is the only project that would change, which is why it is its own project.
 
@@ -216,7 +292,7 @@ Built in [#4](https://github.com/ernolf/WinDAV/pull/4).
 
 `PutAsync` sends the body through an internal `StreamPayload : HttpContent` instead of `StreamContent`, because `StreamContent` closes the stream it was given when the request is disposed.
 
-The rule is the same one as for the `HttpClient` in 16: what the caller owns, the caller closes. A retry, a second write from the same source, or reading on after the write all break when the client quietly closes something it borrowed. `StreamPayload` also states a `Content-Length` for seekable streams, which spares the request from going out chunked.
+The rule is the same one as for the `HttpClient` in [16](#16-davclient-does-not-own-its-httpclient): what the caller owns, the caller closes. A retry, a second write from the same source, or reading on after the write all break when the client quietly closes something it borrowed. `StreamPayload` also states a `Content-Length` for seekable streams, which spares the request from going out chunked.
 
 Cost of reversal: one class, used in one place.
 
@@ -234,7 +310,7 @@ Built in [#3](https://github.com/ernolf/WinDAV/pull/3) and extended to the write
 
 ## 24. Failures are translated at the seam, not carried across it
 
-Inside `WinDav.Dav` every refusal is an `HttpRequestException` with the status attached, as decided in 23. Across `IStorageProvider` that is not allowed. A provider maps what its store said onto a `ProviderError` and raises `ProviderException`.
+Inside `WinDav.Dav` every refusal is an `HttpRequestException` with the status attached, as decided in [23](#23-failures-travel-as-httprequestexception-with-the-status-attached). Across `IStorageProvider` that is not allowed. A provider maps what its store said onto a `ProviderError` and raises `ProviderException`.
 
 Without the translation `WinDav.Core` and `WinDav.Fs` would end up catching `HttpRequestException`, and the seam would be decorative: the compiler would still forbid a reference to `WinDav.Dav`, while the exception types quietly made HTTP part of the contract. The original stays reachable as `InnerException` for logs, and nothing above the provider may depend on it.
 
@@ -286,7 +362,7 @@ Built in [#7](https://github.com/ernolf/WinDAV/pull/7).
 
 `OpenReadAsync` returns a `DavContentStream`, not the raw body. Disposing it disposes the `DavContent`, and with it the response.
 
-The body of a response that is still open belongs to that response. Handing out the naked stream would leave the caller no way to release the connection, and it would come back as sockets piling up under load, far from the code that caused it. The stream also ends where the requested range would have ended, which is what makes decision 26 true in both the 206 and the 200 case.
+The body of a response that is still open belongs to that response. Handing out the naked stream would leave the caller no way to release the connection, and it would come back as sockets piling up under load, far from the code that caused it. The stream also ends where the requested range would have ended, which is what makes decision [26](#26-openreadasync-promises-more-than-http-guarantees) true in both the 206 and the 200 case.
 
 Cost of reversal: none; the class is internal.
 
@@ -518,7 +594,7 @@ That is the reason OCS comes before `WinDav.Fs` at all: without the user id ther
 
 Cost of reversal: high. Dropping it would mean using login names as part of the path, and that goes wrong on every instance that allows email login.
 
-Superseded in its reasoning by 54 and again by 71; the call stays, the reason changed.
+Superseded in its reasoning by [54](#54-an-account-is-a-login-name-with-its-password) and again by [71](#71-four-names-for-an-account-uuid-id-userid-loginid); the call stays, the reason changed.
 
 Built in [#14](https://github.com/ernolf/WinDAV/pull/14).
 
@@ -568,7 +644,7 @@ The interface that starts a login does not open the default browser without a wo
 
 The reason is the login itself. Someone already signed in to the right account in another browser grants access there in one click, while the default browser sends them through the whole login including a second factor. Someone who wants to sign in as somebody else needs a private window, and the only way there is the copied address. A second machine or a phone is the same case.
 
-What that means for the layers is in 50: `LoginFlowClient` supplies the address and waits, nothing more. The choice belongs to `WinDav.Cli` and to the later interface. The command line satisfies it by printing the address and opening the default browser; the interface satisfies it with the dialog NcDavTray already has — a list, "Open the login page", "Copy URL", "Cancel", and the window closes by itself once the server has confirmed the login.
+What that means for the layers is in [50](#50-the-browser-is-not-opened-in-the-vendor-layer): `LoginFlowClient` supplies the address and waits, nothing more. The choice belongs to `WinDav.Cli` and to the later interface. The command line satisfies it by printing the address and opening the default browser; the interface satisfies it with the dialog NcDavTray already has — a list, "Open the login page", "Copy URL", "Cancel", and the window closes by itself once the server has confirmed the login.
 
 Cost of reversal: none for the layers below, because nothing changes there. For the user it is the difference between a login they can steer and one that steers them.
 
@@ -584,7 +660,7 @@ NcDavTray does more than that: it recognises the same account under two spelling
 
 The user id from OCS keeps a purpose all the same: it says which account a login belongs to. A later maintenance step can use it to offer merging two entries that are the same account underneath. It is not needed for mounting.
 
-This supersedes the reasoning in 49: the path is not built from the user id. The decision to ask for the user id stands — with this reason instead of that one.
+This supersedes the reasoning in [49](#49-the-user-id-is-asked-for-not-inferred-from-the-login): the path is not built from the user id. The decision to ask for the user id stands — with this reason instead of that one.
 
 Cost of reversal: low. A later unification builds on what is written here and takes nothing back.
 
@@ -721,7 +797,7 @@ Built in [#18](https://github.com/ernolf/WinDAV/pull/18).
 
 ## 64. Free is what the server says; total is free plus used
 
-Windows wants two numbers for a drive, and an account without a quota has only one of them: what it holds is a size, what is free in it is not. RFC 4331 foresaw nothing for that case — there, `quota-available-bytes` and `quota-used-bytes` are a number of bytes, and a number is never negative. Nextcloud answers `-1`, `-2` or `-3` all the same (not computed, unknown, no quota). All three are read as absence, the way the epoch is for `DAV:creationdate` (decision 63).
+Windows wants two numbers for a drive, and an account without a quota has only one of them: what it holds is a size, what is free in it is not. RFC 4331 foresaw nothing for that case — there, `quota-available-bytes` and `quota-used-bytes` are a number of bytes, and a number is never negative. Nextcloud answers `-1`, `-2` or `-3` all the same (not computed, unknown, no quota). All three are read as absence, the way the epoch is for `DAV:creationdate` (decision [63](#63-a-date-on-the-epoch-counts-as-not-stated)).
 
 The arithmetic then follows one rule: **free** is what the server says, otherwise `Headroom`; **total** is free plus used, where a missing used enters the sum as zero — not as an estimate, but because a sum without an addend is the sum itself.
 
@@ -735,7 +811,7 @@ Built in [#19](https://github.com/ernolf/WinDAV/pull/19).
 
 ## 65. Name and icon are written, re-applied and taken away again
 
-Decision 58 fixes what Explorer should show; here is how. The procedure is the one from NcDavTray, deliberately narrowed in three places.
+Decision [58](#58-the-name-and-the-icon-of-a-mount-belong-to-the-user) fixes what Explorer should show; here is how. The procedure is the one from NcDavTray, deliberately narrowed in three places.
 
 **Where it lives.** In `WinDav.Fs`, without a new project. It is not a file system, but it is part of what a mount presents to the outside, and it lives and dies with it. A project of its own would bring a lock file, an entry in the solution and one more step in the workflow, all for two classes.
 
@@ -751,7 +827,7 @@ Decision 58 fixes what Explorer should show; here is how. The procedure is the o
 
 **The test key.** The constructor takes a prefix under `HKCU` beneath which both paths are placed. Without it every test run writes into the shell of whoever started it. Under a key of its own the notification to the shell is also omitted, because there is nothing there for it to read.
 
-**The icon is not copied yet.** Decision 58 wants the chosen `.ico` copied to where the favicons live. As long as there is neither a favicon fetch nor a collection, that place does not exist; `--icon` takes the path as it stands, made absolute. The copying belongs in the slice that brings the choice — that is also where it first becomes necessary, because the file then comes from an arbitrary folder.
+**The icon is not copied yet.** Decision [58](#58-the-name-and-the-icon-of-a-mount-belong-to-the-user) wants the chosen `.ico` copied to where the favicons live. As long as there is neither a favicon fetch nor a collection, that place does not exist; `--icon` takes the path as it stands, made absolute. The copying belongs in the slice that brings the choice — that is also where it first becomes necessary, because the file then comes from an arbitrary folder.
 
 Cost of reversal: none for the mount. Name and icon are entries beside it; if the whole thing goes, the drive is called what Windows calls it again.
 
@@ -763,7 +839,7 @@ The counterparts in NcDavTray are [`Apply-WebDavBranding`](https://github.com/er
 
 `SCOPE.md` §4 says "no sync client", and that stands. What was missing beside it is the promise that makes a mounted drive usable in the first place: that browsing does not wait and that a large file does not cross the wire twice. Neither is synchronising, both are caching — it only looked like synchronising because the Windows WebClient does it so badly that one takes it for impossible.
 
-**The line that separates it from a sync client: nothing survives a restart.** No store, no copy, no state. So there is nothing that can diverge, and therefore nothing to reconcile: no conflict folder, no second truth, no question of "which version counts". What lies on the disk is a by-product of the running mount and is cleared away with it — decision 61 holds for what it caches as well.
+**The line that separates it from a sync client: nothing survives a restart.** No store, no copy, no state. So there is nothing that can diverge, and therefore nothing to reconcile: no conflict folder, no second truth, no question of "which version counts". What lies on the disk is a by-product of the running mount and is cleared away with it — decision [61](#61-a-mount-lives-as-long-as-the-command-that-holds-it) holds for what it caches as well.
 
 **Three parts, and they are not the same thing.**
 
@@ -805,7 +881,7 @@ Not built yet, and tracked by no issue.
 
 **The real reason for the order is testability.** The DPAPI store is a directory with one file per secret. It takes its path in the constructor, so in a test it runs against a throwaway directory without leaving anything in the developer's profile and without an aborted test run leaving remains in a system-wide store. The credential manager cannot do that: it is a process-wide visible service with a flat namespace, and a test against it writes into exactly the store the signed-in user's real secrets live in. That is worth the second step, not the first.
 
-**The secret lives apart from the configuration, under `%LOCALAPPDATA%`.** So `%LOCALAPPDATA%\windav\secrets\<ref>.bin`, while `config.json` stays under `%APPDATA%\windav\` (the configuration decision in §10 of `SCOPE.md`). The reason is the domain case: DPAPI encrypts against a master key that lives in `%APPDATA%\Microsoft\Protect\<SID>` and roams only with a roaming profile. A DPAPI blob that roams beside the configuration and cannot be opened on the target machine is a file that looks as if it were there. Whoever really needs roaming secrets gets them through the credential manager with `CRED_PERSIST_ENTERPRISE`, and that is exactly the case the second store exists for. The folder under `%LOCALAPPDATA%` is needed anyway, because the content cache from 66 belongs there; so no second root appears that would not exist regardless.
+**The secret lives apart from the configuration, under `%LOCALAPPDATA%`.** So `%LOCALAPPDATA%\windav\secrets\<ref>.bin`, while `config.json` stays under `%APPDATA%\windav\` (the configuration decision in §10 of `SCOPE.md`). The reason is the domain case: DPAPI encrypts against a master key that lives in `%APPDATA%\Microsoft\Protect\<SID>` and roams only with a roaming profile. A DPAPI blob that roams beside the configuration and cannot be opened on the target machine is a file that looks as if it were there. Whoever really needs roaming secrets gets them through the credential manager with `CRED_PERSIST_ENTERPRISE`, and that is exactly the case the second store exists for. The folder under `%LOCALAPPDATA%` is needed anyway, because the content cache from [66](#66-a-store-that-feels-like-a-sync-client-without-being-one) belongs there; so no second root appears that would not exist regardless.
 
 **What follows from it is said out loud rather than concealed.** On a second machine with a roaming profile the account is there and the secret is not. Then `AccountConnector` says the sentence already written for it: the account refers to a credential that is not in the store. That is an instruction — sign the account in again or switch to the other store — and not a malfunction one has to guess at.
 
@@ -825,7 +901,7 @@ Built in [#22](https://github.com/ernolf/WinDAV/pull/22).
 
 **Only what was issued here is handed back.** `IssuedHere` on the account is what says so. A password the user typed in themselves with `--user` belongs to them: they created it in the web interface, they may have entered it in a second program, and revoking it unasked would take away something this program did not make. The field's name deliberately avoids the words for credentials, because the test that searches the configuration for them is a protection and not a formality.
 
-**Revocation happens before the configuration is written.** The request authenticates with the secret itself, so it has to still be there, and the login name under which the server accepts it is the one from 54. Only then is the configuration saved, and last of all the local secret deleted.
+**Revocation happens before the configuration is written.** The request authenticates with the secret itself, so it has to still be there, and the login name under which the server accepts it is the one from [54](#54-an-account-is-a-login-name-with-its-password). Only then is the configuration saved, and last of all the local secret deleted.
 
 **A server that refuses does not stop the removal.** One has to be able to get rid of an account even when the server is switched off, moved or unreachable, or an entry in the configuration could only be removed by editing the file. So: the removal goes through, and one line on the error channel names the server and the place in the web interface where the entry sits. That is an instruction, not a failure; the exit code stays 0.
 
@@ -845,13 +921,13 @@ Two things were wrong in the bookkeeping, and both show as soon as one creates t
 
 **Looked up how NcDavTray does it.** In `src/csharp/NcDavTray.WinForms/Forms/SettingsForm.cs` every account gets `new AccountId(Guid.NewGuid().ToString("D"))` on creation, that is, an identifier with no relation to server or user, and beside it `AccountConfig` has a field `CredentialKey` under which the DPAPI-protected password is found. A second account with the same host name and the same user name is refused there (`message.account_duplicate`) before anything is created. The mounts hang under the account as `Mappings`; duplicating an account there means creating another mapping, not another account.
 
-**The secret gets a key of its own.** Until now `secretRef` equalled the account's identifier, `user@server`. That made the file name in the secret store a text chosen by the user: it has to fit the character set from 68, it changes as soon as one wants to be able to rename an account, and two accounts with the same derived identifier reach for the same file. From now on `secretRef` is a `Guid.NewGuid().ToString("N")`, 32 hexadecimal places, opaque and without meaning. It is always a valid file name, it does not collide, and it survives every rename. Existing accounts keep their previous reference; nothing is migrated, because it is only ever looked up and never derived.
+**The secret gets a key of its own.** Until now `secretRef` equalled the account's identifier, `user@server`. That made the file name in the secret store a text chosen by the user: it has to fit the character set from [68](#68-two-secret-stores-behind-one-seam-dpapi-first), it changes as soon as one wants to be able to rename an account, and two accounts with the same derived identifier reach for the same file. From now on `secretRef` is a `Guid.NewGuid().ToString("N")`, 32 hexadecimal places, opaque and without meaning. It is always a valid file name, it does not collide, and it survives every rename. Existing accounts keep their previous reference; nothing is migrated, because it is only ever looked up and never derived.
 
 **The account's identifier stays a name.** Here NcDavTray is deliberately not copied. There the identifier is a GUID because nobody ever sees it: the interface shows a list and one clicks a row. Here it is the argument of `account remove` and the value of `mount.account`, so it is typed. A GUID in that place would not be more thorough, only unusable. What is separated is therefore not identifier from account, but identifier from secret.
 
 **A second account for the same server and the same user is refused.** The comparison is on host name and login name, both without regard to case, as in NcDavTray. Two mounts of the same account are two mounts and not a second account. The check on the identifier stays alongside, because a mount names an account by name. One gap remains: whoever creates the same account once under the email address and once under the short form, giving an explicit `--id` both times, gets past. Closing that would mean recording the canonical identifier from OCS; that is one more field in the schema for a case only reached by someone who sets it up deliberately.
 
-**The refusal happens after the handback.** With the login flow the user name is only known once the password has already been issued. A refusal at that point would leave behind exactly what 69 abolishes. So the password just received is revoked and the refusal follows.
+**The refusal happens after the handback.** With the login flow the user name is only known once the password has already been issued. A refusal at that point would leave behind exactly what [69](#69-what-a-login-issued-is-handed-back-when-it-is-removed) abolishes. So the password just received is revoked and the refusal follows.
 
 Cost of reversal: low. The key is one line at creation, the refusal one check in one place.
 
@@ -870,13 +946,13 @@ An account had one name for two jobs and an identifier that was also meant to be
 - `userId` — the canonical identifier of the user, from OCS. It appears in the DAV path.
 - `loginId` — the spelling under which the app password is accepted. It appears in the authentication.
 
-**The path takes the canonical identifier, the login takes the login spelling.** `remote.php/dav/files/<userId>` always carries the short identifier, because that is what the folder structure on the server is called; if the identifier is itself an email address, that is what stands there. The login, in contrast, demands exactly the spelling under which the password was issued — shown on the user's server, `App token login name does not match` for any other. 54 resolved this contradiction by using the login name for both; that was a stopgap and is hereby superseded. 49 likewise: the account is named after the login spelling and not after the canonical identifier, because it is precisely that difference which should be visible, the way the web front end shows it too.
+**The path takes the canonical identifier, the login takes the login spelling.** `remote.php/dav/files/<userId>` always carries the short identifier, because that is what the folder structure on the server is called; if the identifier is itself an email address, that is what stands there. The login, in contrast, demands exactly the spelling under which the password was issued — shown on the user's server, `App token login name does not match` for any other. [54](#54-an-account-is-a-login-name-with-its-password) resolved this contradiction by using the login name for both; that was a stopgap and is hereby superseded. [49](#49-the-user-id-is-asked-for-not-inferred-from-the-login) likewise: the account is named after the login spelling and not after the canonical identifier, because it is precisely that difference which should be visible, the way the web front end shows it too.
 
 **`uuid` rather than `guid` as the field name.** The same thing is meant. `Guid` as the name of a public member trips CA1720 — the string is in the list from `Microsoft.CodeAnalysis.NetAnalyzers`, looked up rather than guessed — and the build lets no warning through. `Uuid` is not in that list. The value is a `System.Guid` in its usual spelling.
 
 **Mounts point at the `uuid`.** A mount has to survive a rename and a merge without anyone touching it; that is the reason the identity exists at all. On the command line the name is still what is given, and it is resolved at creation time.
 
-**Two doors to one account.** Recognition is by host and `userId`. If the `loginId` is the same as well, it is a true duplicate and is refused. If it differs, it is the same person through another door: WinDAV says so and asks whether the second account should be created anyway, defaulting to No. NcDavTray refuses outright at this point; here the choice is the user's, because both variants should stay visible instead of being defined away. On No, the app password just issued is handed back per 69 before the refusal.
+**Two doors to one account.** Recognition is by host and `userId`. If the `loginId` is the same as well, it is a true duplicate and is refused. If it differs, it is the same person through another door: WinDAV says so and asks whether the second account should be created anyway, defaulting to No. NcDavTray refuses outright at this point; here the choice is the user's, because both variants should stay visible instead of being defined away. On No, the app password just issued is handed back per [69](#69-what-a-login-issued-is-handed-back-when-it-is-removed) before the refusal.
 
 **The command line shows the `uuid` and accepts it.** It stays hidden only where one clicks. On the command line it is visible, because it appears in the configuration file: `mounts[].account` carries it, and a message like "names the account '…', which does not exist" can only be resolved if one can look up which account it belongs to. `account list` therefore gains a column for it. `account remove` accepts both: first the name is compared, then the identity, in any usual spelling of a UUID. A script that addresses an account through the `uuid` therefore survives its rename — exactly what the identity is for. The later interface still shows the name and never the `uuid`, as NcDavTray also holds it.
 
@@ -884,7 +960,7 @@ An account had one name for two jobs and an identifier that was also meant to be
 
 **No migration and no version bump.** There is no release, so there is no configuration in the world in the old shape. The canonical `userId` is nowhere offline and would only come from the server; code that runs once and never again stays unwritten. The one existing account is created anew.
 
-From 70 the separate key for the secret stands: `secretRef` is still a value of its own, opaque and not the `uuid`, because the identity of an account and the location of its secret are two questions — a fresh login replaces the one without touching the other.
+From [70](#70-an-account-is-a-server-and-a-user-and-its-secret-sits-under-a-key-of-its-own) the separate key for the secret stands: `secretRef` is still a value of its own, opaque and not the `uuid`, because the identity of an account and the location of its secret are two questions — a fresh login replaces the one without touching the other.
 
 Cost of reversal: medium. It is two more fields in the schema and one field with a different meaning; as long as nothing is released, any change to it costs only re-creating the accounts.
 
@@ -892,7 +968,7 @@ Built in [#22](https://github.com/ernolf/WinDAV/pull/22).
 
 ## 72. `mount` takes an account
 
-The accounts have been in the configuration since 71, and no mount uses them. `windav mount` still has the address and the login name typed out and asks for the password on every start. The `AccountConnector` sits finished and tested in the core and has no caller. That is now joined up: `windav mount --account <id|uuid>`.
+The accounts have been in the configuration since [71](#71-four-names-for-an-account-uuid-id-userid-loginid), and no mount uses them. `windav mount` still has the address and the login name typed out and asks for the password on every start. The `AccountConnector` sits finished and tested in the core and has no caller. That is now joined up: `windav mount --account <id|uuid>`.
 
 **The account decides the store, the mount decides the window.** From the account come the server, the provider, `userId`, `loginId` and the credential; from the command line come `--path`, `--mount`, `--label`, `--icon`, `--prefix` and `--local`. `--account` therefore excludes the address, `--provider`, `--user` and `--anonymous`. One of those options next to an account could only mean two things: the same again, in which case it says nothing, or something different, in which case the account wins anyway. Both are worse than a refusal.
 
@@ -902,11 +978,11 @@ The accounts have been in the configuration since 71, and no mount uses them. `w
 
 **The `AccountConnector` gets a second door.** Until now the only route was through a mount identifier from the configuration. In this slice there are no stored mounts yet, but there is an account and a path. So: connecting through account and path is the procedure, and the route through the mount identifier looks both up and calls it. That is not a shortcut past it but its lower half.
 
-**The typed route now also asks for the canonical identifier.** Until now it set `UserId` from whatever stood at `--user`. After 71 that is the login spelling, and for `--user firstname.name@example.com` the provider builds `remote.php/dav/files/firstname.name@example.com` — a path that does not exist on the server. For a Nextcloud store, OCS is therefore asked for the canonical identifier here too, with the same call `account add` uses; the typed spelling goes into the login as `loginId`. The shared call sits in a class of its own instead of standing there twice.
+**The typed route now also asks for the canonical identifier.** Until now it set `UserId` from whatever stood at `--user`. After [71](#71-four-names-for-an-account-uuid-id-userid-loginid) that is the login spelling, and for `--user firstname.name@example.com` the provider builds `remote.php/dav/files/firstname.name@example.com` — a path that does not exist on the server. For a Nextcloud store, OCS is therefore asked for the canonical identifier here too, with the same call `account add` uses; the typed spelling goes into the login as `loginId`. The shared call sits in a class of its own instead of standing there twice.
 
-**The drive's name is formed only once the store is settled.** 58 stays valid — a whole account is `user@server`, a folder below it is named after the folder — only the moment changes: it is derived after resolution and from the canonical identifier, not from what was typed. Otherwise the drive would be called `firstname.name@example.com@server` while the path says `user`. Both routes use the same derivation, and an account mount therefore needs no naming rule of its own.
+**The drive's name is formed only once the store is settled.** [58](#58-the-name-and-the-icon-of-a-mount-belong-to-the-user) stays valid — a whole account is `user@server`, a folder below it is named after the folder — only the moment changes: it is derived after resolution and from the canonical identifier, not from what was typed. Otherwise the drive would be called `firstname.name@example.com@server` while the path says `user`. Both routes use the same derivation, and an account mount therefore needs no naming rule of its own.
 
-**`mount` writes nothing.** No entry under `mounts[]`, no touching of the configuration; it only reads. A mount that remembers that it exists is the next slice, and `account unify` from 71 belongs there too, because that is when there is first something to move.
+**`mount` writes nothing.** No entry under `mounts[]`, no touching of the configuration; it only reads. A mount that remembers that it exists is the next slice, and `account unify` from [71](#71-four-names-for-an-account-uuid-id-userid-loginid) belongs there too, because that is when there is first something to move.
 
 Cost of reversal: low. It is one option, a second entry into an existing class, and a shift of the moment at which the name is derived.
 
@@ -914,7 +990,7 @@ Built in [#23](https://github.com/ernolf/WinDAV/pull/23).
 
 ## 73. A mount that stays
 
-Since 72 `mount` takes an account and writes nothing. What was typed once gets typed again every time, and the `mounts[]` branch of the configuration — which the validator checks and which the `AccountConnector` can read — is written by nothing. This slice closes that: `mount add`, `mount list`, `mount remove` and `windav mount <mount>`.
+Since [72](#72-mount-takes-an-account) `mount` takes an account and writes nothing. What was typed once gets typed again every time, and the `mounts[]` branch of the configuration — which the validator checks and which the `AccountConnector` can read — is written by nothing. This slice closes that: `mount add`, `mount list`, `mount remove` and `windav mount <mount>`.
 
 **Four verbs under one word.** The first word after `mount` is read: `add`, `list` or `remove` is management; what begins with `http://` or `https://` is an address as before; anything else is the name of a stored mount; if nothing is there, `--account` decides. So that a name never falls into the management branch, the three words are refused as the name of a mount, and so is a name that looks like an address: it could never be called up again.
 
@@ -922,13 +998,13 @@ Since 72 `mount` takes an account and writes nothing. What was typed once gets t
 
 **A stored mount holds what a typed one can do.** To that come `label`, `iconPath`, `networkPrefix` and `local`. Without them, writing it down would be a loss: what was set while trying it out would fall away when filing it, and a mount from the file would look different from the same mount by hand.
 
-**A stored mount takes no options.** `windav mount <mount>` reads everything from its line. The same reasoning as in 72 for `--account`: an option beside it either says the same again, in which case it says nothing, or something different, in which case the file wins anyway. Changes are made with `remove` and `add`; a `mount edit` carrying the same options a third time is not built as long as the line is readable by hand.
+**A stored mount takes no options.** `windav mount <mount>` reads everything from its line. The same reasoning as in [72](#72-mount-takes-an-account) for `--account`: an option beside it either says the same again, in which case it says nothing, or something different, in which case the file wins anyway. Changes are made with `remove` and `add`; a `mount edit` carrying the same options a third time is not built as long as the line is readable by hand.
 
 **The mount point becomes optional.** Until now the validator demanded exactly one of `driveLetter` and `directory`. On the command line `--mount` is optional and means "the next free letter"; the file system settings can do that, WinFsp can do that. A stored mount that may not do it forbids what already works underneath. Both at once stays an error.
 
 **`mount add` asks no server.** No network and no prompt: the account already exists, everything else is text. A mount can therefore be written down even when the server is unreachable at the moment. What is checked is what can be checked without a network — that the account exists, that the name is free, that the icon file is there, that `--local` and `--prefix` do not stand side by side.
 
-**`mount list` shows a state where a value would burst the line.** `ICON` reads `none`, `set` or `missing`, like `CREDENTIAL` in `account list`: an icon that has since been moved is visible that way, instead of first showing up as a blank symbol on the drive. A field left empty means "default" — the name is then derived per 58, and so is the network name.
+**`mount list` shows a state where a value would burst the line.** `ICON` reads `none`, `set` or `missing`, like `CREDENTIAL` in `account list`: an icon that has since been moved is visible that way, instead of first showing up as a blank symbol on the drive. A field left empty means "default" — the name is then derived per [58](#58-the-name-and-the-icon-of-a-mount-belong-to-the-user), and so is the network name.
 
 **`readOnly` gets no switch.** The field has been in the schema since the configuration slice and is read by nothing; at this stage every mount is read-only anyway. A switch that does nothing would be worse than a field nobody sets. It stays untouched until stage 3 makes a promise of it.
 
