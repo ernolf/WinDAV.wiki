@@ -10,11 +10,15 @@ WinDAV is written in C# against `net10.0`. The alternative was a native driver i
 
 Cost of reversal: total rewrite.
 
+In the tree from the start, before pull requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)).
+
 ## 2. The product name lives in exactly one place
 
 `Directory.Build.props` declares `ProductName`, `ProductSlug`, `ProductVendor` and `ProductRepository`. Everything user-visible derives from them — the assembly metadata, the executable name (`AssemblyName` of the CLI is `$(ProductSlug)`), the package metadata. No literal "WinDAV" appears in any other project file.
 
 Cost of reversal: none, which is the point.
+
+In the tree from the start, before pull requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)).
 
 ## 3. Namespaces are literal, not derived
 
@@ -23,6 +27,8 @@ Namespaces are spelled `WinDav.*` in source and are deliberately *not* derived f
 Note the casing difference: the product is `WinDAV`, the namespace root is `WinDav`. .NET naming rules treat an acronym of more than two letters as a word.
 
 Cost of reversal: a mechanical rename across the tree, plus a breaking change for anyone referencing the assemblies.
+
+In the tree from the start, before pull requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)).
 
 ## 4. The project graph
 
@@ -40,6 +46,8 @@ WinDav.Cli               the windav executable           -> Core, Fs, Providers.
 
 Cost of reversal: the moment `Core` gains a reference to `Dav`, the seam stops being enforced by the compiler and starts being enforced by discipline. Do not.
 
+In the tree from the start, before pull requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)).
+
 ## 5. `net10.0` is the default target, `-windows` is opt-in
 
 `Directory.Build.props` sets `TargetFramework` to `net10.0` without a platform suffix. Only `WinDav.Fs` and `WinDav.Cli` opt into `net10.0-windows`. So the protocol, core and provider layers cannot call a Windows API even by accident — the reference simply is not there.
@@ -48,11 +56,15 @@ This is what keeps the option of a second file system host (or a test harness th
 
 Cost of reversal: cheap to widen, expensive to narrow again once a Windows call has leaked into a lower layer.
 
+In the tree from the start, before pull requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)); first opted into in [#16](https://github.com/ernolf/WinDAV/pull/16).
+
 ## 6. `.slnx` as the solution format
 
 The XML solution format, not the classic `.sln`. No GUIDs, no merge conflicts on project ordering, readable in a diff. Supported by the .NET 10 SDK and by Visual Studio 2026.
 
 Cost of reversal: `dotnet sln migrate` in the other direction is a single command.
+
+In the tree from the start, before pull requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)).
 
 ## 7. Central Package Management with lock files
 
@@ -62,6 +74,8 @@ CI restores in locked mode, so an unreviewed version change fails the build inst
 
 Cost of reversal: mechanical, but the audit trail is gone.
 
+In the tree from the start, before pull requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)).
+
 ## 8. Warnings are errors; formatting is a separate gate
 
 `TreatWarningsAsErrors` and `CodeAnalysisTreatWarningsAsErrors` are on, with `AnalysisLevel` at `latest-recommended`. Correctness problems stop the build.
@@ -70,17 +84,23 @@ Formatting is deliberately *not* part of that. It is a CI gate (`dotnet format -
 
 Cost of reversal: turning this off later means accepting a backlog of warnings that will never be paid down. It goes on now or never.
 
+In the tree from the start, before pull requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)); the formatting gate came with the workflows in [`ccfc3e6`](https://github.com/ernolf/WinDAV/commit/ccfc3e604d7c7699e79b6e8868d3e46d2f3c6410).
+
 ## 9. Build output in `artifacts/`
 
 `UseArtifactsOutput` puts everything under one `artifacts/` tree instead of scattering `bin/` and `obj/` through the source. One directory to ignore, one to delete, one to publish from.
 
 Cost of reversal: path updates in CI and packaging.
 
+In the tree from the start, before pull requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)).
+
 ## 10. Versioning from git tags
 
 MinVer derives the version from the nearest `v*` tag. There is no version literal anywhere in the repository. An untagged tree builds as `0.1.0-alpha.0.<height>`; tagging `v0.1.0` makes it a release, and nothing else changes.
 
 Cost of reversal: low, but a hand-maintained version number would immediately start disagreeing with the tags.
+
+In the tree from the start, before pull requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)).
 
 ## 11. LF in the working tree, on every platform
 
@@ -90,11 +110,15 @@ This is a Windows product, so the instinct is CRLF — but the line endings that
 
 Cost of reversal: one renormalising commit that touches every file. Cheap now, ugly later.
 
+In the tree from the start, before pull requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)).
+
 ## 12. GPL-3.0-or-later, REUSE, DCO
 
 The licence is GPL-3.0-or-later, matching NcDavTray and compatible with WinFsp's GPLv3. Compliance follows the REUSE specification: every source file carries an SPDX header, `REUSE.toml` covers the files that cannot, and the licence text lives in `LICENSES/`. Contributions are signed off (DCO), not copyright-assigned.
 
 Cost of reversal: relicensing needs the agreement of every contributor. Effectively irreversible, which is the intent.
+
+In the tree from the start, before pull requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)); the sign-off hook came in [`1f14c4c`](https://github.com/ernolf/WinDAV/commit/1f14c4c4bbbb3a78640a1e96efb2be827a330a4c).
 
 ## 13. WinFsp as the file system host
 
@@ -106,6 +130,8 @@ Settled by the spike: the binding is referenced as a NuGet package, which is dec
 
 Cost of reversal: `WinDav.Fs` is the only project that would change, which is why it is its own project.
 
+Built in [#16](https://github.com/ernolf/WinDAV/pull/16).
+
 ## 14. xunit.v3 on Microsoft.Testing.Platform
 
 Tests are xunit.v3, and they run on Microsoft.Testing.Platform, not VSTest. The `test.runner` key in `global.json` selects the runner repository-wide. This is not a preference: the .NET 10 SDK refuses to run a Microsoft.Testing.Platform project through the VSTest target at all.
@@ -116,9 +142,15 @@ A run with no tests exits 8 rather than 0. That is left as is: it means the test
 
 Cost of reversal: xunit v2 is a different assertion library and a different assembly model. Reversal means rewriting the tests.
 
+In the tree from the start, before pull requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)); the first tests came with the multistatus parser in [`4003382`](https://github.com/ernolf/WinDAV/commit/4003382f7f0b4078caecbc7cce8ade7d903d9e47).
+
 ## 15. `InvariantGlobalization` is deliberately not set
 
 Leaving it unset costs a little startup time and some binary size. Setting it to `true` would silently break culture-aware comparison and formatting — and this product will be localised, like NcDavTray is. Turning it on later is a one-line change; turning it off after code has been written against invariant behaviour is not.
+
+In the tree from the start, before pull requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)).
+
+The counterparts in NcDavTray are [`Initialize-I18n`](https://github.com/ernolf/NcDavTray/blob/main/modules/Initialize-I18n.ps1) and [`T`](https://github.com/ernolf/NcDavTray/blob/main/modules/T.ps1).
 
 ## 16. `DavClient` does not own its `HttpClient`
 
@@ -128,6 +160,8 @@ That is not politeness, it is the documented way to use `HttpClient`: one handle
 
 Cost of reversal: none worth naming. Taking ownership later is an added interface and a constructor overload; giving it up after callers have relied on it is the direction that hurts.
 
+Built in [#3](https://github.com/ernolf/WinDAV/pull/3).
+
 ## 17. Only 207 is an answer
 
 `PropFindAsync` accepts `207 Multi-Status` and nothing else. Every other status — including the rest of the 2xx range — throws `HttpRequestException` with the status attached.
@@ -135,6 +169,8 @@ Cost of reversal: none worth naming. Taking ownership later is an added interfac
 `EnsureSuccessStatusCode` is not enough here. A server that does not speak WebDAV at the requested path, or a captive portal in front of it, answers `200 OK` with an HTML body. That body parses as *something*; treating it as a listing means the caller sees an empty directory where it should see a failure. A wrong answer is worse than an error.
 
 Cost of reversal: one comparison.
+
+Built in [#3](https://github.com/ernolf/WinDAV/pull/3).
 
 ## 18. No named properties means `allprop`
 
@@ -144,6 +180,8 @@ Cost of reversal: one comparison.
 
 Cost of reversal: none; both request forms are already built.
 
+Built in [#3](https://github.com/ernolf/WinDAV/pull/3).
+
 ## 19. The XML declaration is a literal, not something `XDocument` writes
 
 The request body is assembled as a constant `<?xml version="1.0" encoding="utf-8"?>` plus `XElement.ToString`, rather than by letting `XDocument.Save` emit the declaration.
@@ -151,6 +189,8 @@ The request body is assembled as a constant `<?xml version="1.0" encoding="utf-8
 `Save(TextWriter)` takes the encoding from the writer, and a `StringWriter` is UTF-16 — the body would declare `utf-16` while `StringContent` sends UTF-8. Servers that trust the declaration over the `Content-Type` charset then read garbage. Writing the line by hand keeps the declaration and the bytes in agreement, and it is one line.
 
 Cost of reversal: one line.
+
+Built in [#3](https://github.com/ernolf/WinDAV/pull/3).
 
 ## 20. `DavContent` owns the response; the body stays a stream
 
@@ -160,6 +200,8 @@ Buffering would be the simpler signature and the wrong one: a mounted file syste
 
 Cost of reversal: a buffering overload can be added at any time on top of the stream. The other direction is the one that cannot be added later without breaking callers.
 
+Built in [#4](https://github.com/ernolf/WinDAV/pull/4).
+
 ## 21. A range request accepts 200 as well as 206
 
 `GetRangeAsync` treats both statuses as success and reports through `DavContent.IsPartial` which one arrived.
@@ -167,6 +209,8 @@ Cost of reversal: a buffering overload can be added at any time on top of the st
 Serving a range is optional; RFC 9110 section 14.2 lets a server answer with the whole resource instead. Refusing that would make the client fail against servers that are behaving correctly. Silently treating it as a range would be worse: the caller would take the first bytes of the file for the bytes at the offset, and the corruption would be invisible.
 
 Cost of reversal: none; the flag can be ignored.
+
+Built in [#4](https://github.com/ernolf/WinDAV/pull/4).
 
 ## 22. A stream handed to the client is never closed by it
 
@@ -176,6 +220,8 @@ The rule is the same one as for the `HttpClient` in 16: what the caller owns, th
 
 Cost of reversal: one class, used in one place.
 
+Built in [#5](https://github.com/ernolf/WinDAV/pull/5).
+
 ## 23. Failures travel as `HttpRequestException` with the status attached
 
 There are no exception types of our own. Every refusal a server states — 404, 405, 409, 412, and a 207 answering a DELETE — throws `HttpRequestException` carrying the status code.
@@ -183,6 +229,8 @@ There are no exception types of our own. Every refusal a server states — 404, 
 The status is what distinguishes the cases, and callers have to branch on it either way: 412 after a conditional PUT is a lost update, not a fault; 405 from MKCOL means the directory is already there. A hierarchy of exception classes would restate what the status already says and force every new case to grow a new type.
 
 Cost of reversal: adding a derived type later is a source-compatible change, since callers catch `HttpRequestException` today.
+
+Built in [#3](https://github.com/ernolf/WinDAV/pull/3) and extended to the write verbs in [#5](https://github.com/ernolf/WinDAV/pull/5).
 
 ## 24. Failures are translated at the seam, not carried across it
 
@@ -192,6 +240,8 @@ Without the translation `WinDav.Core` and `WinDav.Fs` would end up catching `Htt
 
 Cost of reversal: the mapping lives in one method per provider.
 
+Built in [#6](https://github.com/ernolf/WinDAV/pull/6).
+
 ## 25. One path form, fixed at the seam
 
 Paths across `IStorageProvider` are absolute, separated by `/`, carry no trailing slash, and are **not** escaped. The root is `"/"`.
@@ -199,6 +249,8 @@ Paths across `IStorageProvider` are absolute, separated by `/`, carry no trailin
 Percent-encoding is the provider's job, translating Windows paths is `WinDav.Fs`'s. That gives exactly one place per direction where it can go wrong, instead of every layer guessing whether what it holds is already encoded. Double-encoding a file with a `#` or a space in its name is the classic WebDAV client failure, and it happens where nobody agreed on which form travels.
 
 Cost of reversal: every provider and the file system would have to change together.
+
+Built in [#6](https://github.com/ernolf/WinDAV/pull/6) and enforced throughout in [#7](https://github.com/ernolf/WinDAV/pull/7).
 
 ## 26. `OpenReadAsync` promises more than HTTP guarantees
 
@@ -208,6 +260,8 @@ A caller that has to ask "did my offset actually apply" is a caller that will fo
 
 Cost of reversal: none; the promise can only be weakened by breaking callers.
 
+Built in [#7](https://github.com/ernolf/WinDAV/pull/7).
+
 ## 27. Absence is an exception, not a `null`
 
 `GetAsync` raises `ProviderException` with `ProviderError.NotFound` rather than returning `null` for a path that does not exist.
@@ -215,6 +269,8 @@ Cost of reversal: none; the promise can only be weakened by breaking callers.
 A `null` that gets used anyway fails later and somewhere else, with nothing left pointing at the path that was missing. The file system layer has to handle absence explicitly either way, since it turns it into a status for Windows.
 
 Cost of reversal: a `TryGet` style overload can be added beside it if a hot path ever needs one.
+
+Built in [#7](https://github.com/ernolf/WinDAV/pull/7).
 
 ## 28. A path from outside never leaves the base
 
@@ -224,6 +280,8 @@ The `Uri` class resolves dot segments on its own, so `..` applied often enough c
 
 Cost of reversal: two checks in one file, but everything above would have to be audited before removing them.
 
+Built in [#7](https://github.com/ernolf/WinDAV/pull/7).
+
 ## 29. What the seam hands out owns the response
 
 `OpenReadAsync` returns a `DavContentStream`, not the raw body. Disposing it disposes the `DavContent`, and with it the response.
@@ -231,6 +289,8 @@ Cost of reversal: two checks in one file, but everything above would have to be 
 The body of a response that is still open belongs to that response. Handing out the naked stream would leave the caller no way to release the connection, and it would come back as sockets piling up under load, far from the code that caused it. The stream also ends where the requested range would have ended, which is what makes decision 26 true in both the 206 and the 200 case.
 
 Cost of reversal: none; the class is internal.
+
+Built in [#7](https://github.com/ernolf/WinDAV/pull/7).
 
 ## 30. A status is read in the light of the verb
 
@@ -240,6 +300,8 @@ A shared table would have to pick one meaning for each of them and would be wron
 
 Cost of reversal: the exceptions are two `catch` blocks; folding them into the table would silently change what callers are told.
 
+Built in [#7](https://github.com/ernolf/WinDAV/pull/7).
+
 ## 31. A rule that does not fit is switched off by name, with the reason next to it
 
 Every analyzer and style rule runs and fails the build. Where one does not fit, it is disabled by its number in `.editorconfig`, scoped as narrowly as the file allows, or suppressed at the single site with a written `Justification`. Never with a bare `#pragma`.
@@ -247,6 +309,8 @@ Every analyzer and style rule runs and fails the build. Where one does not fit, 
 A gate that is on everywhere is worth having only if the exceptions are readable. `latest-recommended` was somebody else's judgement about which rules matter here, made without seeing this code; `latest-all` plus named exceptions puts that judgement back where it belongs and leaves a record of it. The first run produced three real findings and one rule, CA2000, that cannot follow the transfer of ownership to `HttpClient` in a test.
 
 Cost of reversal: none for the level itself. Each exception carries its own reason, so removing one is a decision about that rule and nothing else.
+
+Built in [#8](https://github.com/ernolf/WinDAV/pull/8).
 
 ## 32. The protocol lives in `WinDav.Dav`, the vendor in the provider
 
@@ -258,6 +322,8 @@ What `WebDavProvider` does is therefore legible as the standard, and anything a 
 
 Cost of reversal: low, as long as the hooks stay `protected virtual`. Adding a fourth hook is one line; removing one means auditing every descendant.
 
+Built in [#9](https://github.com/ernolf/WinDAV/pull/9).
+
 ## 33. Extra headers are a parameter of the client, not knowledge in it
 
 `DavClient.PutAsync`, `MkColAsync` and `MoveAsync` take an optional list of headers and set them unexamined. No vendor name appears in the client.
@@ -265,6 +331,8 @@ Cost of reversal: low, as long as the hooks stay `protected virtual`. Adding a f
 The counter-design would be to let the provider build its own requests. Then the reading of status codes would exist a second time — which code is acceptable for which verb sits in `DavClient` in four lists, and the copy would eventually have drifted from the original. A request that carries headers it was given is also not vendor knowledge; which headers those are is known to the provider alone.
 
 Cost of reversal: low. The parameter is optional and, because of `CA1068`, sits before the `CancellationToken`, which silently shifts positional arguments after it — the affected call sites have passed the token by name ever since.
+
+Built in [#10](https://github.com/ernolf/WinDAV/pull/10).
 
 ## 34. Chunked upload is used only where it is safe
 
@@ -276,6 +344,8 @@ A chunked upload therefore returns no ETag either: the response that could carry
 
 Cost of reversal: none; the three conditions sit on one line.
 
+Built in [#10](https://github.com/ernolf/WinDAV/pull/10).
+
 ## 35. A chunk is read into a borrowed buffer
 
 Every chunk goes out as a `MemoryStream` over a buffer from `ArrayPool<byte>.Shared`. An upload therefore holds one chunk in memory.
@@ -285,6 +355,8 @@ It would not work without the copy: `StreamPayload.TryComputeLength` reports a l
 From that follows an upper bound of 100 MB per chunk, which the documentation does not know — it allows five gigabytes. The bound is the measure of what an upload costs at most, and at the permitted 10000 chunks it covers close to a terabyte of file. Above that the write is refused, not guessed at.
 
 Cost of reversal: the bound is a constant. Getting rid of the buffer itself would mean building a stream that can report a length without being seekable — a change to `StreamPayload`, not to the provider.
+
+Built in [#10](https://github.com/ernolf/WinDAV/pull/10).
 
 ## 36. The product name lives in the build, not in the source
 
@@ -296,6 +368,8 @@ If the metadata is missing, `ProductInfo` throws `InvalidOperationException` rat
 
 Cost of reversal: none. It is two lines in `Directory.Build.props` and one class nobody else touches.
 
+Built in [#11](https://github.com/ernolf/WinDAV/pull/11).
+
 ## 37. The configuration file has no room for a secret
 
 `AccountConfiguration` carries `SecretRef`, the name under which the credentials are kept. The credentials themselves do not appear in that file, and there is no field they could go into.
@@ -305,6 +379,8 @@ The counter-design would be an encrypted field in the same file. That would make
 A test walks the properties by reflection and fails as soon as one is named like a password field. The decision therefore lives in the test run and not only here.
 
 Cost of reversal: high, and that is intended. Adding a field would mean changing the test that forbids it.
+
+Built in [#11](https://github.com/ernolf/WinDAV/pull/11).
 
 ## 38. A configuration nobody can act on is refused whole, with all the reasons at once
 
@@ -318,6 +394,8 @@ Validation runs before writing, not after. A refused save leaves the previous fi
 
 Cost of reversal: low for individual rules, high for the principle. Turning "all or nothing" into "as much as possible" affects every consumer of the configuration.
 
+Built in [#11](https://github.com/ernolf/WinDAV/pull/11).
+
 ## 39. The settings catalogue is written by hand and guarded by tests
 
 `SettingCatalogue` describes every setting in whole sentences: what it is, what it does, what holds without it, what it accepts. It is not generated — the wording is the point, and no attribute reads like a sentence.
@@ -328,6 +406,8 @@ The price of a hand-written catalogue is that it can go stale. Two tests hold ag
 
 Cost of reversal: low. The catalogue is a list of objects; generating it from attributes would be a new class and the same tests.
 
+Built in [#11](https://github.com/ernolf/WinDAV/pull/11).
+
 ## 40. The seam between core and transport carries no HTTP
 
 `IStorageProviderFactory.Connect` is given `ProviderSettings`: address, user, secret, remote path, identifier of the program. No `HttpClient`, no handler, no headers. A provider that speaks HTTP builds a client from that itself; one that speaks something else builds something else.
@@ -335,6 +415,8 @@ Cost of reversal: low. The catalogue is a list of objects; generating it from at
 The counter-design would be to pass the finished `HttpClient` through the seam. It would be shorter and would be written into `WinDav.Abstractions` exactly once — and after that `using System.Net.Http` would stand there, and the rule that this project has no dependency would no longer be true. That rule is the only thing preventing the core from one day presupposing HTTP.
 
 Cost of reversal: low in code, high in principle. `ProviderSettings` is a class with five properties; opening the seam again would be one line and not undoable.
+
+Built in [#12](https://github.com/ernolf/WinDAV/pull/12).
 
 ## 41. The connection is what gets closed
 
@@ -346,6 +428,8 @@ Cost of reversal: low in code, high in principle. `ProviderSettings` is a class 
 
 Cost of reversal: medium. Making the provider itself closable would tie every caller to a lifetime it does not know today.
 
+Built in [#12](https://github.com/ernolf/WinDAV/pull/12).
+
 ## 42. Three settings in the transport, and none of them is taste
 
 **No timeout on the `HttpClient`.** It covers reading the response body as well, so it would cut off a large download for taking long. Bounding happens through the caller's token; for connecting alone, `ConnectTimeout` is 30 seconds.
@@ -356,6 +440,8 @@ Cost of reversal: medium. Making the provider itself closable would tie every ca
 
 Cost of reversal: low, all three are one property each. The reasons stand beside them as comments so that the reversal does not happen by accident.
 
+Built in [#12](https://github.com/ernolf/WinDAV/pull/12).
+
 ## 43. `Connect` sends nothing
 
 Building a connection does not reach the server. An unreachable server, a wrong password, a path that does not exist — all of that shows on the first operation.
@@ -363,6 +449,8 @@ Building a connection does not reach the server. An unreachable server, a wrong 
 The counter-design, knocking once while building, would give two failure points for the same failure and a call that can no longer be made without a network. What `Connect` checks is exclusively what it can know from the settings themselves: a Nextcloud account without a user id has no path, so it is refused before anything is built.
 
 Cost of reversal: low for an additional call that knocks; high if `Connect` did it itself, because then every test needs a network.
+
+Built in [#12](https://github.com/ernolf/WinDAV/pull/12).
 
 ## 44. What crosses the seam is translated
 
@@ -374,6 +462,8 @@ The price is that every new property meant to cross the seam needs a field and a
 
 Cost of reversal: low. Putting a dictionary beside it stays possible at any time; the raw values are reachable through `DavResource.Properties` anyway.
 
+Built in [#13](https://github.com/ernolf/WinDAV/pull/13).
+
 ## 45. Permissions are what may be done, and `null` is not `None`
 
 `EntryPermissions` is a `[Flags]` enum over eight things one can do. What an entry *is* — shared, mounted from elsewhere — is not in it. Nextcloud sends both in the same letter sequence, `S` and `M` next to `G` and `W`; here they separate, because a consumer needs one for access decisions and the other for display.
@@ -383,6 +473,8 @@ Cost of reversal: low. Putting a dictionary beside it stays possible at any time
 Unknown letters are dropped rather than thrown on. The list belongs to the server, a later version may extend it, and a listing must not fail over it.
 
 Cost of reversal: medium. Appending further values is cheap; making `null` and `None` one case would be a silent change of behaviour everywhere permissions are read.
+
+Built in [#13](https://github.com/ernolf/WinDAV/pull/13).
 
 ## 46. Two narrow hooks instead of a copied object construction
 
@@ -394,6 +486,8 @@ Without the two, a vendor would have to override `ToEntry` and rebuild the whole
 
 Cost of reversal: low. The hooks are two methods with a default behaviour; removing them again costs what overriding `ToEntry` would have cost anyway.
 
+Built in [#13](https://github.com/ernolf/WinDAV/pull/13).
+
 ## 47. What is asked for is what has a consumer
 
 The PROPFIND for Nextcloud names eight properties. `oc:size`, `oc:checksums`, `oc:favorite`, `oc:share-types`, `oc:tags`, `nc:has-preview`, `nc:mount-type`, `nc:is-encrypted` and the `nc:lock` family are not among them.
@@ -404,6 +498,8 @@ For the same reason `nc:creation_time` is not requested — the manual says it i
 
 Cost of reversal: none. One line per property.
 
+Built in [#13](https://github.com/ernolf/WinDAV/pull/13).
+
 ## 48. OCS version 2, and the envelope is read before the payload
 
 Everything speaks `ocs/v2.php`. Version 1 answers 200 whatever happened and puts the result into the envelope alone; version 2 states it as an HTTP status and repeats it inside. Both are checked anyway: the second look costs one comparison and covers the server that answers 200 with an error in the envelope.
@@ -411,6 +507,8 @@ Everything speaks `ocs/v2.php`. Version 1 answers 200 whatever happened and puts
 The envelope itself is not generic. `OcsPayload.Data` is a `JsonElement`, and binding happens only once the status has been read and there is an object there. The reason: a failed call carries `"data":[]` where the object would otherwise be. Binding a model against that throws a JSON error before anyone has seen what the server actually said — and the caller would get an exception that has nothing to do with their problem.
 
 Cost of reversal: low. A generic envelope would be one file; the two lines that turn the `JsonElement` into a model would disappear with it.
+
+Built in [#14](https://github.com/ernolf/WinDAV/pull/14).
 
 ## 49. The user id is asked for, not inferred from the login
 
@@ -422,6 +520,10 @@ Cost of reversal: high. Dropping it would mean using login names as part of the 
 
 Superseded in its reasoning by 54 and again by 71; the call stays, the reason changed.
 
+Built in [#14](https://github.com/ernolf/WinDAV/pull/14).
+
+The counterpart in NcDavTray is [`Get-NcUserId`](https://github.com/ernolf/NcDavTray/blob/main/modules/Get-NcUserId.ps1).
+
 ## 50. The browser is not opened in the vendor layer
 
 `LoginFlowClient` hands out an address and opens nothing. How a browser is opened on this machine is a question about the machine; this assembly knows the protocol. `WinDav.Providers.Nextcloud` targets `net10.0` and is meant to stay there — the first `Process.Start` with `UseShellExecute` would be a Windows commitment in a layer that makes none.
@@ -429,6 +531,10 @@ Superseded in its reasoning by 54 and again by 71; the call stays, the reason ch
 `WinDav.Cli` is the place that opens the browser, just as it is the place where `ISecretStore` gets a Windows implementation.
 
 Cost of reversal: low. It is one call in exactly one place; the seam stays where it is.
+
+Built in [#14](https://github.com/ernolf/WinDAV/pull/14).
+
+The counterpart in NcDavTray is [`Start-NcLoginFlow`](https://github.com/ernolf/NcDavTray/blob/main/modules/Start-NcLoginFlow.ps1).
 
 ## 51. A poll that has not been granted is the normal case, not an error
 
@@ -440,6 +546,10 @@ The deadline is checked after the poll and not before: the last question is the 
 
 Cost of reversal: medium. Turning `null` into an exception would affect every loop that polls — there are two, and one of them is inside the class itself.
 
+Built in [#14](https://github.com/ernolf/WinDAV/pull/14).
+
+The counterpart in NcDavTray is [`Invoke-NcLoginFlowPoll`](https://github.com/ernolf/NcDavTray/blob/main/modules/Invoke-NcLoginFlowPoll.ps1).
+
 ## 52. The app password is deleted, but not insisted upon
 
 `DeleteAppPasswordAsync` deletes the password the request was sent with. It is what a removed account owes the server: the password stops being valid on the server and not only in this program.
@@ -447,6 +557,10 @@ Cost of reversal: medium. Turning `null` into an exception would affect every lo
 If it fails, the exception says what happened, and the caller removes the account anyway. The manual says the same. The user can revoke a leftover app password in the web interface; an account that cannot be removed because a server happens to be unwilling is the worse state.
 
 Cost of reversal: none. Whoever wants to insist simply does not catch the exception.
+
+Built in [#14](https://github.com/ernolf/WinDAV/pull/14).
+
+The counterpart in NcDavTray is [`Revoke-NcAppPassword`](https://github.com/ernolf/NcDavTray/blob/main/modules/Revoke-NcAppPassword.ps1).
 
 ## 53. The browser is chosen, and the address can be copied
 
@@ -457,6 +571,10 @@ The reason is the login itself. Someone already signed in to the right account i
 What that means for the layers is in 50: `LoginFlowClient` supplies the address and waits, nothing more. The choice belongs to `WinDav.Cli` and to the later interface. The command line satisfies it by printing the address and opening the default browser; the interface satisfies it with the dialog NcDavTray already has — a list, "Open the login page", "Copy URL", "Cancel", and the window closes by itself once the server has confirmed the login.
 
 Cost of reversal: none for the layers below, because nothing changes there. For the user it is the difference between a login they can steer and one that steers them.
+
+Built in [#22](https://github.com/ernolf/WinDAV/pull/22).
+
+The counterparts in NcDavTray are [`Get-InstalledBrowsers`](https://github.com/ernolf/NcDavTray/blob/main/modules/Get-InstalledBrowsers.ps1) and [`Open-UrlInBrowser`](https://github.com/ernolf/NcDavTray/blob/main/modules/Open-UrlInBrowser.ps1).
 
 ## 54. An account is a login name with its password
 
@@ -470,6 +588,10 @@ This supersedes the reasoning in 49: the path is not built from the user id. The
 
 Cost of reversal: low. A later unification builds on what is written here and takes nothing back.
 
+Built in [#22](https://github.com/ernolf/WinDAV/pull/22).
+
+The counterparts in NcDavTray are [`Confirm-LoginNameSwitch`](https://github.com/ernolf/NcDavTray/blob/main/modules/Confirm-LoginNameSwitch.ps1) and [`Switch-AccountLoginName`](https://github.com/ernolf/NcDavTray/blob/main/modules/Switch-AccountLoginName.ps1).
+
 ## 55. Hrefs are decoded and compared segment by segment
 
 `DavPath.FromHref` no longer compares the base and the server-written href as strings, but segment by segment and in decoded form.
@@ -479,6 +601,8 @@ The occasion was an account signed in with an email address. This program writes
 The segment-wise comparison fixes a second fault along the way: a `StartsWith` over the whole path takes `/files/ernolfine` for something below `/files/ernolf` and returns `ine` as the name. A segment ends where it ends.
 
 Cost of reversal: none. It is one place, and it is the only one that touches escaping at all.
+
+Built in [#15](https://github.com/ernolf/WinDAV/pull/15).
 
 ## 56. WinFsp is referenced as a NuGet binding; the driver is a minimum requirement
 
@@ -496,6 +620,8 @@ Which MSI the installer ships later is decided at release time, depending on whe
 
 Cost of reversal: low. Raising the binding is one line in the `.csproj` and a `dotnet restore` so that the lock file follows. The price is not in the build but in the consequence: with the binding the minimum requirement rises for every user, and the installer then has to ship the matching MSI.
 
+Built in [#16](https://github.com/ernolf/WinDAV/pull/16).
+
 ## 57. A mount is a network drive but can appear as a local disk
 
 `FileSystemHost.Prefix` decides what Windows files a mount as. Set, the drive appears under "Network locations" and counts as a network drive; empty, it appears under "Devices and drives" and counts as a local disk. Both were seen in the spike, both cost one line.
@@ -506,6 +632,8 @@ The local disk stays available as a switch. That is not a workaround but a capab
 
 Cost of reversal: one property on the host. It is set at mount time and not touched afterwards.
 
+Built in [#16](https://github.com/ernolf/WinDAV/pull/16) and [#17](https://github.com/ernolf/WinDAV/pull/17).
+
 ## 58. The name and the icon of a mount belong to the user
 
 Every mount carries a name that is prefilled and overwritable. It is prefilled as in NcDavTray: `loginname@server` for the root of a server, otherwise the name of the folder. The user can change it while creating the mount and edit it later.
@@ -513,7 +641,7 @@ Every mount carries a name that is prefilled and overwritable. It is prefilled a
 The icon is a choice of three, for each mount separately:
 
 - **The standard icon for network drives.** It comes about by writing nothing: no `DefaultIcon`, and an existing one is removed. Whoever wants nothing special should have nothing in their registry either.
-- **The favicon of the server.** With it one sees in Explorer which instance a drive belongs to without reading the name. This is the default, because it comes about without any action: it is fetched when the mount is created, the way `Get-FavIconFilePath.ps1` does it in NcDavTray.
+- **The favicon of the server.** With it one sees in Explorer which instance a drive belongs to without reading the name. This is the default, because it comes about without any action: it is fetched when the mount is created, the way [`Get-FavIconFilePath.ps1`](https://github.com/ernolf/NcDavTray/blob/main/modules/Get-FavIconFilePath.ps1) does it in NcDavTray.
 - **An icon of choice.** It comes from a collection WinDAV ships and that is yet to be assembled; the choice is a list with a preview. Whoever has their own `.ico` picks that from the file system instead. It is copied to where the favicons live, so that the value in the registry points at a path that belongs to the mount and not at a folder the file happened to come from and that may be empty tomorrow.
 
 For all three, where it is written stays the same, in which form (`"<path>.ico, 0"`), and that it is re-applied periodically. The choice only decides which path is written there — or whether anything is written at all.
@@ -525,13 +653,15 @@ The way there is fully developed in NcDavTray and is taken from there rather tha
 - **The name** under `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\MountPoints2\<key>` in the value `_LabelFromReg` (REG_SZ). The key name is formed the way Explorer forms it: no drive letter, `##` in front, the path parts joined with `#`, so `##server#path`. NcDavTray writes the canonical form without `DavWWWRoot` and, when reading, additionally checks the form with `DavWWWRoot` and a sibling form with a trailing `#`, because some Windows builds create them. If the key is missing, it is created.
 - **The icon** under `HKCU\Software\Classes\Applications\Explorer.exe\Drives\<X>\DefaultIcon` in the default value, as `"<path>.ico, 0"`. That hangs off the drive letter, not off the mounting technique, and should therefore transfer unchanged.
 
-Neither is written once; both are **watched and re-applied**: NcDavTray checks periodically whether the name and the icon still stand and writes them again if not. This idempotence is part of the procedure, not an addition. The templates are `Set-MP2LabelExactExact.ps1`, `Set-DriveIconHKCU.ps1`, `Get-MP2KeyNames.ps1`, `Test-MP2LabelApplied.ps1`, `Test-DriveIconApplied.ps1` and `Ensure-BrandingTick.ps1` in `NDT-2\modules\`.
+Neither is written once; both are **watched and re-applied**: NcDavTray checks periodically whether the name and the icon still stand and writes them again if not. This idempotence is part of the procedure, not an addition. The templates are [`Set-MP2LabelExactExact.ps1`](https://github.com/ernolf/NcDavTray/blob/main/modules/Set-MP2LabelExactExact.ps1), [`Set-DriveIconHKCU.ps1`](https://github.com/ernolf/NcDavTray/blob/main/modules/Set-DriveIconHKCU.ps1), [`Get-MP2KeyNames.ps1`](https://github.com/ernolf/NcDavTray/blob/main/modules/Get-MP2KeyNames.ps1), [`Test-MP2LabelApplied.ps1`](https://github.com/ernolf/NcDavTray/blob/main/modules/Test-MP2LabelApplied.ps1), [`Test-DriveIconApplied.ps1`](https://github.com/ernolf/NcDavTray/blob/main/modules/Test-DriveIconApplied.ps1) and [`Ensure-BrandingTick.ps1`](https://github.com/ernolf/NcDavTray/blob/main/modules/Ensure-BrandingTick.ps1) in NcDavTray.
 
 Measured against the spike and confirmed. For a WinFsp mount with the prefix `\windav-spike\empty`, Explorer creates the key `##windav-spike#empty` by itself, which is exactly the form NcDavTray builds for mini-redirector mounts. It fills it with `_LabelFromDesktopINI`; a `_LabelFromReg` written beside it wins. `empty (\windav-spike) (X:)` became `Nextcloud global-social (X:)`, and `DefaultIcon` under `Drives\X` replaced the drive icon with the server favicon. Each value removed on its own, and each display fell back to its initial state. The mechanics from NcDavTray therefore transfer unchanged, and the prefix alone already yields a usable name without any action.
 
 Also measured: Explorer caches the two views separately. The name took effect first in the list, the icon first in the navigation tree, and on removal the other way round. That is not a fault in the procedure but exactly the reason for the periodic re-applying described above.
 
 Cost of reversal: none for the file system. Name and icon are entries beside the mount and change nothing about what is mounted.
+
+Built in [#20](https://github.com/ernolf/WinDAV/pull/20).
 
 ## 59. The remote path is set once, and on the provider
 
@@ -541,6 +671,8 @@ The provider is therefore the one that is set. It is the place where the restric
 
 Cost of reversal: one line in `MountCommand`. Both routes lead to the same drive; the choice only decides which layer knows the boundary.
 
+Built in [#17](https://github.com/ernolf/WinDAV/pull/17).
+
 ## 60. A password is asked for, never passed in
 
 `mount` has no option for the password. Whoever needs one is asked for it, and the input does not appear on screen. The reason is not caution but the observability of a command line: it goes into the shell's history file and into the process list, from which any program with the user's rights can read it.
@@ -548,6 +680,8 @@ Cost of reversal: one line in `MountCommand`. Both routes lead to the same drive
 Redirected input is read all the same, so that `windav mount … < file` works in a script. That is where automation is possible today; the real means for it will be the account store, once it exists, and then the question disappears too.
 
 Cost of reversal: low, but reversal is not foreseen. An option could be added without breaking anything — it would only be an invitation to write the password where it does not belong.
+
+Built in [#17](https://github.com/ernolf/WinDAV/pull/17).
 
 ## 61. A mount lives as long as the command that holds it
 
@@ -559,6 +693,8 @@ Before mounting there is exactly one request to the server. It costs one round t
 
 Cost of reversal: none. The service will use the same building blocks and only live differently.
 
+Built in [#17](https://github.com/ernolf/WinDAV/pull/17).
+
 ## 62. A failure is a sentence and a number
 
 The exit is `0` when what was asked for was done, `2` when the command line was wrong and nothing was attempted, and `1` when the attempt did not succeed. The split is the one a script needs: `2` means "not like that", `1` means "like that, but it did not work".
@@ -569,6 +705,8 @@ The missing driver gets a message of its own, because it is the most likely fail
 
 Cost of reversal: none. The numbers sit in one place in `Program`.
 
+Built in [#17](https://github.com/ernolf/WinDAV/pull/17).
+
 ## 63. A date on the epoch counts as not stated
 
 `DAV:creationdate` is a required property: a server that has no creation time must still name one, and what it names is the Unix epoch. Nextcloud does that for virtually every file. Read literally that is a valid date, and Explorer displays it as one: **1 January 1970, 01:00:00**, on every file in the mount.
@@ -578,6 +716,8 @@ It is therefore read as absence. `DavResource.CreationDate` is `null` as soon as
 The alternative would have been to do this in the file system instead of in the protocol layer. Against that: it is not a peculiarity of the mount but one of the protocol; every consumer of `DavResource` would otherwise get the same wrong date and would have to write the same rule down again.
 
 Cost of reversal: one line. What is lost is a file really created on 1 January 1970 — the case that does not exist, against the one that just occurred.
+
+Built in [#18](https://github.com/ernolf/WinDAV/pull/18).
 
 ## 64. Free is what the server says; total is free plus used
 
@@ -590,6 +730,8 @@ The arithmetic then follows one rule: **free** is what the server says, otherwis
 Rejected: extrapolating the total from what is used when the free figure is missing. That would be a limit the server never named. Rejected likewise: passing an arithmetic failure through as an error — `GetVolumeInfo` catches the failure and shows the headroom view, because a drive that answers a question about its own size with an error looks broken.
 
 Cost of reversal: low. The rule is three lines in `GetVolumeInfo`; reading the two properties is untouched by it and stays correct even if the display is decided differently.
+
+Built in [#19](https://github.com/ernolf/WinDAV/pull/19).
 
 ## 65. Name and icon are written, re-applied and taken away again
 
@@ -613,6 +755,10 @@ Decision 58 fixes what Explorer should show; here is how. The procedure is the o
 
 Cost of reversal: none for the mount. Name and icon are entries beside it; if the whole thing goes, the drive is called what Windows calls it again.
 
+Built in [#20](https://github.com/ernolf/WinDAV/pull/20).
+
+The counterparts in NcDavTray are [`Apply-WebDavBranding`](https://github.com/ernolf/NcDavTray/blob/main/modules/Apply-WebDavBranding.ps1) and [`Remove-DriveIconHKCU`](https://github.com/ernolf/NcDavTray/blob/main/modules/Remove-DriveIconHKCU.ps1).
+
 ## 66. A store that feels like a sync client without being one
 
 `SCOPE.md` §4 says "no sync client", and that stands. What was missing beside it is the promise that makes a mounted drive usable in the first place: that browsing does not wait and that a large file does not cross the wire twice. Neither is synchronising, both are caching — it only looked like synchronising because the Windows WebClient does it so badly that one takes it for impossible.
@@ -633,6 +779,8 @@ Rejected: the Cloud Files API, with which the OneDrive client gets its placehold
 
 Cost of reversal: low, as long as the line holds. A store that survives nothing can be left out without anyone missing data. Only the step beyond it would get expensive — something that survives a restart has to be reconciled at start, and from there on it is a sync client.
 
+Not built yet. The directory prefetch is tracked in [#27](https://github.com/ernolf/WinDAV/issues/27) and the invalidation in [#42](https://github.com/ernolf/WinDAV/issues/42); the content cache and pinning have no issue of their own.
+
 ## 67. One interface, and in the same product
 
 `SCOPE.md` §4 said the interface was NcDavTray 3 and would come alongside. That turns around: it comes as part of WinDAV.
@@ -646,6 +794,8 @@ Cost of reversal: low, as long as the line holds. A store that survives nothing 
 Open and expressly not decided here: whether the interface uses the core directly or talks to a running service over the named pipe from §6.5. That hangs on the question "service or user agent", open in §10 since day one, and it is decided together with it, not before.
 
 Cost of reversal: low and purely external. Both are separate executables over the same core; whether they come from one installer or two changes not a line in them.
+
+Not built yet, and tracked by no issue.
 
 ## 68. Two secret stores behind one seam, DPAPI first
 
@@ -665,6 +815,8 @@ Rejected: putting the secret beside the configuration (see above, the domain cas
 
 Cost of reversal: low. The seam is the point: changing the store is one line when building the program and a migration of the existing secrets, which an account can also accomplish by signing in once more.
 
+Built in [#22](https://github.com/ernolf/WinDAV/pull/22).
+
 ## 69. What a login issued is handed back when it is removed
 
 `account remove` deletes the app password on the server too, not only in the local store. The call is `DELETE ocs/v2.php/core/apppassword`, authenticated with exactly that password; `OcsClient.DeleteAppPasswordAsync` has been in the tree since the OCS slice and was unused until here.
@@ -683,6 +835,10 @@ Cost of reversal: low. The seam is the point: changing the store is one line whe
 
 Cost of reversal: low. It is one call in one place and one field in the configuration whose absence means `false`.
 
+Built in [#22](https://github.com/ernolf/WinDAV/pull/22).
+
+The counterpart in NcDavTray is [`Revoke-NcAppPassword`](https://github.com/ernolf/NcDavTray/blob/main/modules/Revoke-NcAppPassword.ps1).
+
 ## 70. An account is a server and a user, and its secret sits under a key of its own
 
 Two things were wrong in the bookkeeping, and both show as soon as one creates the same account twice.
@@ -698,6 +854,10 @@ Two things were wrong in the bookkeeping, and both show as soon as one creates t
 **The refusal happens after the handback.** With the login flow the user name is only known once the password has already been issued. A refusal at that point would leave behind exactly what 69 abolishes. So the password just received is revoked and the refusal follows.
 
 Cost of reversal: low. The key is one line at creation, the refusal one check in one place.
+
+Built in [#22](https://github.com/ernolf/WinDAV/pull/22).
+
+The counterparts in NcDavTray are [`Get-AccountKey`](https://github.com/ernolf/NcDavTray/blob/main/modules/Get-AccountKey.ps1) and [`Get-MountIdentity`](https://github.com/ernolf/NcDavTray/blob/main/modules/Get-MountIdentity.ps1).
 
 ## 71. Four names for an account: uuid, id, userId, loginId
 
@@ -728,6 +888,8 @@ From 70 the separate key for the secret stands: `secretRef` is still a value of 
 
 Cost of reversal: medium. It is two more fields in the schema and one field with a different meaning; as long as nothing is released, any change to it costs only re-creating the accounts.
 
+Built in [#22](https://github.com/ernolf/WinDAV/pull/22).
+
 ## 72. `mount` takes an account
 
 The accounts have been in the configuration since 71, and no mount uses them. `windav mount` still has the address and the login name typed out and asks for the password on every start. The `AccountConnector` sits finished and tested in the core and has no caller. That is now joined up: `windav mount --account <id|uuid>`.
@@ -747,6 +909,8 @@ The accounts have been in the configuration since 71, and no mount uses them. `w
 **`mount` writes nothing.** No entry under `mounts[]`, no touching of the configuration; it only reads. A mount that remembers that it exists is the next slice, and `account unify` from 71 belongs there too, because that is when there is first something to move.
 
 Cost of reversal: low. It is one option, a second entry into an existing class, and a shift of the moment at which the name is derived.
+
+Built in [#23](https://github.com/ernolf/WinDAV/pull/23).
 
 ## 73. A mount that stays
 
@@ -771,3 +935,5 @@ Since 72 `mount` takes an account and writes nothing. What was typed once gets t
 **No schema change.** `version` stays 1. Four fields are added, none changes its meaning, and a field that is not there reads as its default. Nothing is released in any case.
 
 Cost of reversal: low. It is four fields in a branch nothing wrote until this slice, three sub-verbs, and one rule about how the first word after `mount` is read.
+
+Built in [#24](https://github.com/ernolf/WinDAV/pull/24).

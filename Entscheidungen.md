@@ -10,11 +10,15 @@ WinDAV ist in C# gegen `net10.0` geschrieben. Die Alternative wäre ein nativer 
 
 Kosten der Umkehr: vollständige Neuschreibung.
 
+Von Anfang an im Baum, vor den Pull Requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)).
+
 ## 2. Der Produktname steht an genau einer Stelle
 
 `Directory.Build.props` deklariert `ProductName`, `ProductSlug`, `ProductVendor` und `ProductRepository`. Alles, was der Benutzer zu sehen bekommt, leitet sich daraus ab — die Assembly-Metadaten, der Name der ausführbaren Datei (`AssemblyName` der CLI ist `$(ProductSlug)`), die Paketmetadaten. In keiner anderen Projektdatei steht das Wort „WinDAV" wörtlich.
 
 Kosten der Umkehr: keine, und genau darum geht es.
+
+Von Anfang an im Baum, vor den Pull Requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)).
 
 ## 3. Namensräume sind wörtlich, nicht abgeleitet
 
@@ -23,6 +27,8 @@ Namensräume heißen im Quelltext `WinDav.*` und sind bewusst *nicht* von `Produ
 Auf die Schreibweise achten: das Produkt heißt `WinDAV`, die Wurzel des Namensraums `WinDav`. Die .NET-Namensregeln behandeln ein Akronym von mehr als zwei Buchstaben als Wort.
 
 Kosten der Umkehr: eine mechanische Umbenennung über den ganzen Baum, dazu ein Bruch für jeden, der die Assemblies referenziert.
+
+Von Anfang an im Baum, vor den Pull Requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)).
 
 ## 4. Der Projektgraph
 
@@ -40,6 +46,8 @@ WinDav.Cli               die ausführbare Datei windav    -> Core, Fs, Providers
 
 Kosten der Umkehr: sobald `Core` eine Referenz auf `Dav` bekommt, wird die Naht nicht mehr vom Compiler erzwungen, sondern von Disziplin. Nicht tun.
 
+Von Anfang an im Baum, vor den Pull Requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)).
+
 ## 5. `net10.0` ist das Standardziel, `-windows` wird ausdrücklich gewählt
 
 `Directory.Build.props` setzt `TargetFramework` auf `net10.0`, ohne Plattformsuffix. Nur `WinDav.Fs` und `WinDav.Cli` wählen `net10.0-windows`. Die Protokoll-, Kern- und Providerschichten können deshalb nicht einmal versehentlich eine Windows-API aufrufen — die Referenz ist schlicht nicht da.
@@ -48,11 +56,15 @@ Das hält die Möglichkeit eines zweiten Dateisystem-Hosts offen, oder eines Tes
 
 Kosten der Umkehr: billig zu erweitern, teuer wieder einzuengen, sobald ein Windows-Aufruf in eine untere Schicht gesickert ist.
 
+Von Anfang an im Baum, vor den Pull Requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)); der erste Opt-in in [#16](https://github.com/ernolf/WinDAV/pull/16).
+
 ## 6. `.slnx` als Format der Solution
 
 Das XML-Format der Solution, nicht das klassische `.sln`. Keine GUIDs, keine Merge-Konflikte über die Reihenfolge der Projekte, lesbar im Diff. Unterstützt vom .NET-10-SDK und von Visual Studio 2026.
 
 Kosten der Umkehr: `dotnet sln migrate` in die andere Richtung ist ein einziger Befehl.
+
+Von Anfang an im Baum, vor den Pull Requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)).
 
 ## 7. Zentrale Paketverwaltung mit Lock-Dateien
 
@@ -62,6 +74,8 @@ Die CI stellt im gesperrten Modus wieder her, eine ungeprüfte Versionsänderung
 
 Kosten der Umkehr: mechanisch, aber die Nachvollziehbarkeit ist weg.
 
+Von Anfang an im Baum, vor den Pull Requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)).
+
 ## 8. Warnungen sind Fehler; Formatierung ist ein eigenes Tor
 
 `TreatWarningsAsErrors` und `CodeAnalysisTreatWarningsAsErrors` sind an, `AnalysisLevel` steht auf `latest-recommended`. Fehler in der Sache halten den Build an.
@@ -70,17 +84,23 @@ Formatierung gehört bewusst *nicht* dazu. Sie ist stattdessen ein CI-Tor (`dotn
 
 Kosten der Umkehr: das später abzuschalten heißt, einen Rückstand an Warnungen hinzunehmen, der nie abgetragen wird. Entweder jetzt oder nie.
 
+Von Anfang an im Baum, vor den Pull Requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)); das Formatierungstor kam mit den Workflows in [`ccfc3e6`](https://github.com/ernolf/WinDAV/commit/ccfc3e604d7c7699e79b6e8868d3e46d2f3c6410).
+
 ## 9. Build-Ausgabe in `artifacts/`
 
 `UseArtifactsOutput` legt alles unter einen `artifacts/`-Baum, statt `bin/` und `obj/` über den Quelltext zu verstreuen. Ein Verzeichnis zum Ignorieren, eins zum Löschen, eins zum Veröffentlichen.
 
 Kosten der Umkehr: Pfadanpassungen in CI und Paketierung.
 
+Von Anfang an im Baum, vor den Pull Requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)).
+
 ## 10. Versionierung aus Git-Tags
 
 MinVer leitet die Version vom nächstgelegenen `v*`-Tag ab. Nirgends im Repository steht eine Versionsnummer. Ein ungetaggter Baum baut als `0.1.0-alpha.0.<height>`; ein Tag `v0.1.0` macht daraus ein Release, und sonst ändert sich nichts.
 
 Kosten der Umkehr: gering, aber eine von Hand gepflegte Versionsnummer würde sofort anfangen, den Tags zu widersprechen.
+
+Von Anfang an im Baum, vor den Pull Requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)).
 
 ## 11. LF im Arbeitsbaum, auf jeder Plattform
 
@@ -90,11 +110,15 @@ Das hier ist ein Windows-Produkt, der Instinkt sagt also CRLF — aber die Zeile
 
 Kosten der Umkehr: ein einziger normalisierender Commit, der jede Datei anfasst. Jetzt billig, später hässlich.
 
+Von Anfang an im Baum, vor den Pull Requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)).
+
 ## 12. GPL-3.0-or-later, REUSE, DCO
 
 Die Lizenz ist GPL-3.0-or-later, passend zu NcDavTray und verträglich mit der GPLv3 von WinFsp. Die Einhaltung folgt der REUSE-Spezifikation: jede Quelldatei trägt einen SPDX-Kopf, `REUSE.toml` deckt die Dateien ab, die keinen tragen können, und der Lizenztext liegt in `LICENSES/`. Beiträge werden abgezeichnet (DCO), nicht per Übertragung des Copyrights eingebracht.
 
 Kosten der Umkehr: eine Neulizenzierung braucht die Zustimmung jedes Beitragenden. Praktisch nicht umkehrbar, und das ist die Absicht.
+
+Von Anfang an im Baum, vor den Pull Requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)); der Sign-off-Hook kam in [`1f14c4c`](https://github.com/ernolf/WinDAV/commit/1f14c4c4bbbb3a78640a1e96efb2be827a330a4c).
 
 ## 13. WinFsp als Dateisystem-Host
 
@@ -106,6 +130,8 @@ Geklärt durch den Spike in `tmp\WinDAV\spike\`: das Binding wird als NuGet-Pake
 
 Kosten der Umkehr: `WinDav.Fs` wäre das einzige Projekt, das sich ändert, und genau deswegen ist es ein eigenes Projekt.
 
+Umgesetzt in [#16](https://github.com/ernolf/WinDAV/pull/16).
+
 ## 14. xunit.v3 auf Microsoft.Testing.Platform
 
 Die Tests sind xunit.v3 und laufen auf Microsoft.Testing.Platform, nicht auf VSTest. Der Schlüssel `test.runner` in `global.json` wählt den Runner für das ganze Repository. Das ist keine Vorliebe: das .NET-10-SDK weigert sich, ein Microsoft.Testing.Platform-Projekt überhaupt über das VSTest-Target laufen zu lassen.
@@ -116,9 +142,15 @@ Ein Lauf ohne Tests endet mit 8 statt mit 0. Das bleibt so: es bedeutet, dass da
 
 Kosten der Umkehr: xunit v2 ist eine andere Assertion-Bibliothek und ein anderes Assembly-Modell. Umkehr heißt, die Tests neu zu schreiben.
 
+Von Anfang an im Baum, vor den Pull Requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)); die ersten Tests kamen mit dem Multistatus-Parser in [`4003382`](https://github.com/ernolf/WinDAV/commit/4003382f7f0b4078caecbc7cce8ade7d903d9e47).
+
 ## 15. `InvariantGlobalization` ist bewusst nicht gesetzt
 
 Es nicht zu setzen kostet ein wenig Startzeit und etwas Größe im Binary. Es auf `true` zu setzen würde still den kulturabhängigen Vergleich und die kulturabhängige Formatierung brechen — und dieses Produkt wird lokalisiert werden, so wie NcDavTray es ist. Es später einzuschalten ist eine Zeile; es wieder auszuschalten, nachdem Code gegen invariantes Verhalten geschrieben wurde, ist es nicht.
+
+Von Anfang an im Baum, vor den Pull Requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)).
+
+Die Gegenstücke in NcDavTray sind [`Initialize-I18n`](https://github.com/ernolf/NcDavTray/blob/main/modules/Initialize-I18n.ps1) und [`T`](https://github.com/ernolf/NcDavTray/blob/main/modules/T.ps1).
 
 ## 16. `DavClient` besitzt seinen `HttpClient` nicht
 
@@ -128,6 +160,8 @@ Das ist keine Höflichkeit, sondern der dokumentierte Umgang mit `HttpClient`: e
 
 Kosten der Umkehr: keine, die der Rede wert wäre. Den Besitz später zu übernehmen ist ein zusätzliches Interface und eine weitere Konstruktorüberladung; ihn wieder abzugeben, nachdem Aufrufer sich darauf verlassen haben, ist die Richtung, die weh tut.
 
+Umgesetzt in [#3](https://github.com/ernolf/WinDAV/pull/3).
+
 ## 17. Nur 207 ist eine Antwort
 
 `PropFindAsync` akzeptiert `207 Multi-Status` und sonst nichts. Jeder andere Status — auch der Rest des 2xx-Bereichs — wirft `HttpRequestException` mit angehängtem Status.
@@ -135,6 +169,8 @@ Kosten der Umkehr: keine, die der Rede wert wäre. Den Besitz später zu überne
 `EnsureSuccessStatusCode` reicht hier nicht. Ein Server, der unter dem angefragten Pfad kein WebDAV spricht, oder ein Captive Portal davor, antwortet mit `200 OK` und einem HTML-Rumpf. Dieser Rumpf lässt sich als *irgendetwas* parsen; ihn als Verzeichnisauflistung zu nehmen heißt, dem Aufrufer ein leeres Verzeichnis zu zeigen, wo ein Fehlschlag stehen müsste. Eine falsche Antwort ist schlimmer als ein Fehler.
 
 Kosten der Umkehr: ein Vergleich.
+
+Umgesetzt in [#3](https://github.com/ernolf/WinDAV/pull/3).
 
 ## 18. Keine benannten Properties heißt `allprop`
 
@@ -144,6 +180,8 @@ Kosten der Umkehr: ein Vergleich.
 
 Kosten der Umkehr: keine; beide Anfrageformen sind gebaut.
 
+Umgesetzt in [#3](https://github.com/ernolf/WinDAV/pull/3).
+
 ## 19. Die XML-Deklaration ist ein Literal, nichts, was `XDocument` schreibt
 
 Der Anfragerumpf wird als konstantes `<?xml version="1.0" encoding="utf-8"?>` plus `XElement.ToString` zusammengesetzt, statt `XDocument.Save` die Deklaration ausgeben zu lassen.
@@ -151,6 +189,8 @@ Der Anfragerumpf wird als konstantes `<?xml version="1.0" encoding="utf-8"?>` pl
 `Save(TextWriter)` nimmt die Kodierung vom Writer, und ein `StringWriter` ist UTF-16 — der Rumpf würde `utf-16` deklarieren, während `StringContent` UTF-8 schickt. Server, die der Deklaration mehr glauben als dem Charset im `Content-Type`, lesen dann Müll. Die Zeile von Hand zu schreiben hält Deklaration und Bytes in Übereinstimmung, und es ist eine Zeile.
 
 Kosten der Umkehr: eine Zeile.
+
+Umgesetzt in [#3](https://github.com/ernolf/WinDAV/pull/3).
 
 ## 20. `DavContent` besitzt die Antwort; der Rumpf bleibt ein Strom
 
@@ -160,6 +200,8 @@ Puffern wäre die einfachere Signatur und die falsche: ein gemountetes Dateisyst
 
 Kosten der Umkehr: eine puffernde Überladung lässt sich jederzeit auf den Strom aufsetzen. Die andere Richtung ist die, die sich später nicht nachrüsten lässt, ohne Aufrufer zu brechen.
 
+Umgesetzt in [#4](https://github.com/ernolf/WinDAV/pull/4).
+
 ## 21. Eine Range-Anfrage nimmt 200 ebenso an wie 206
 
 `GetRangeAsync` behandelt beide Status als Erfolg und meldet über `DavContent.IsPartial`, welcher gekommen ist.
@@ -167,6 +209,8 @@ Kosten der Umkehr: eine puffernde Überladung lässt sich jederzeit auf den Stro
 Einen Bereich auszuliefern ist optional; RFC 9110 Abschnitt 14.2 erlaubt dem Server, stattdessen die ganze Ressource zu schicken. Das abzulehnen ließe den Client an Servern scheitern, die sich richtig verhalten. Es still als Bereich zu behandeln wäre schlimmer: der Aufrufer nähme die ersten Bytes der Datei für die Bytes am Offset, und die Beschädigung wäre unsichtbar.
 
 Kosten der Umkehr: keine; das Kennzeichen lässt sich ignorieren.
+
+Umgesetzt in [#4](https://github.com/ernolf/WinDAV/pull/4).
 
 ## 22. Einen Strom, den der Client bekommt, schließt er nie
 
@@ -176,6 +220,8 @@ Die Regel ist dieselbe wie beim `HttpClient` in 16: was dem Aufrufer gehört, sc
 
 Kosten der Umkehr: eine Klasse, an einer Stelle benutzt.
 
+Umgesetzt in [#5](https://github.com/ernolf/WinDAV/pull/5).
+
 ## 23. Fehlschläge reisen als `HttpRequestException` mit angehängtem Status
 
 Es gibt keine eigenen Ausnahmetypen. Jede Ablehnung, die ein Server ausspricht — 404, 405, 409, 412 und ein 207 als Antwort auf ein DELETE —, wirft `HttpRequestException` mit dem Statuscode.
@@ -183,6 +229,8 @@ Es gibt keine eigenen Ausnahmetypen. Jede Ablehnung, die ein Server ausspricht �
 Der Status ist es, was die Fälle unterscheidet, und Aufrufer müssen ohnehin darauf verzweigen: 412 nach einem bedingten PUT ist ein Lost Update, kein Fehler; 405 auf MKCOL heißt, das Verzeichnis ist schon da. Eine Hierarchie eigener Ausnahmeklassen würde wiederholen, was der Status bereits sagt, und jeden neuen Fall zwingen, einen neuen Typ mitzubringen.
 
 Kosten der Umkehr: einen abgeleiteten Typ später hinzuzufügen ist quellkompatibel, weil Aufrufer heute `HttpRequestException` fangen.
+
+Umgesetzt in [#3](https://github.com/ernolf/WinDAV/pull/3), auf die Schreibverben ausgedehnt in [#5](https://github.com/ernolf/WinDAV/pull/5).
 
 ## 24. Fehlschläge werden an der Naht übersetzt, nicht über sie hinweggetragen
 
@@ -192,6 +240,8 @@ Ohne diese Übersetzung würden `WinDav.Core` und `WinDav.Fs` am Ende `HttpReque
 
 Kosten der Umkehr: die Abbildung steht in einer Methode je Provider.
 
+Umgesetzt in [#6](https://github.com/ernolf/WinDAV/pull/6).
+
 ## 25. Eine Pfadform, festgelegt an der Naht
 
 Pfade über `IStorageProvider` sind absolut, mit `/` getrennt, ohne abschließenden Schrägstrich und **nicht** kodiert. Die Wurzel ist `"/"`.
@@ -199,6 +249,8 @@ Pfade über `IStorageProvider` sind absolut, mit `/` getrennt, ohne abschließen
 Prozentkodierung ist Sache des Providers, Windows-Pfade zu übersetzen Sache von `WinDav.Fs`. Das ergibt je Richtung genau eine Stelle, an der es schiefgehen kann, statt dass jede Schicht rät, ob das, was sie hält, schon kodiert ist. Eine Datei mit `#` oder Leerzeichen im Namen doppelt zu kodieren ist der klassische Fehlschlag eines WebDAV-Clients, und er passiert dort, wo sich niemand darauf geeinigt hat, welche Form reist.
 
 Kosten der Umkehr: jeder Provider und das Dateisystem müssten sich gemeinsam ändern.
+
+Umgesetzt in [#6](https://github.com/ernolf/WinDAV/pull/6), durchgesetzt in [#7](https://github.com/ernolf/WinDAV/pull/7).
 
 ## 26. `OpenReadAsync` verspricht mehr, als HTTP zusichert
 
@@ -208,6 +260,8 @@ Ein Aufrufer, der fragen muss „hat mein Offset denn gegriffen", ist ein Aufruf
 
 Kosten der Umkehr: keine; das Versprechen lässt sich nur abschwächen, indem man Aufrufer bricht.
 
+Umgesetzt in [#7](https://github.com/ernolf/WinDAV/pull/7).
+
 ## 27. Abwesenheit ist eine Ausnahme, kein `null`
 
 `GetAsync` wirft für einen Pfad, den es nicht gibt, eine `ProviderException` mit `ProviderError.NotFound`, statt `null` zurückzugeben.
@@ -215,6 +269,8 @@ Kosten der Umkehr: keine; das Versprechen lässt sich nur abschwächen, indem ma
 Ein `null`, das trotzdem benutzt wird, scheitert später und woanders, und nichts zeigt dann noch auf den Pfad, der gefehlt hat. Die Dateisystemschicht muss Abwesenheit ohnehin ausdrücklich behandeln, weil sie daraus einen Status für Windows macht.
 
 Kosten der Umkehr: eine Überladung nach Art von `TryGet` lässt sich danebenstellen, falls ein heißer Pfad je eine braucht.
+
+Umgesetzt in [#7](https://github.com/ernolf/WinDAV/pull/7).
 
 ## 28. Ein Pfad von außen verlässt die Basis nicht
 
@@ -224,6 +280,8 @@ Die Klasse `Uri` löst Punktsegmente von sich aus auf, oft genug angewandt klett
 
 Kosten der Umkehr: zwei Prüfungen in einer Datei, aber vor ihrem Entfernen müsste alles darüber geprüft werden.
 
+Umgesetzt in [#7](https://github.com/ernolf/WinDAV/pull/7).
+
 ## 29. Was die Naht herausgibt, besitzt die Antwort
 
 `OpenReadAsync` liefert einen `DavContentStream`, nicht den nackten Rumpf. Ihn freizugeben gibt das `DavContent` frei und damit die Antwort.
@@ -231,6 +289,8 @@ Kosten der Umkehr: zwei Prüfungen in einer Datei, aber vor ihrem Entfernen müs
 Der Rumpf einer noch offenen Antwort gehört zu dieser Antwort. Den nackten Strom herauszugeben ließe dem Aufrufer keinen Weg, die Verbindung freizugeben, und es käme unter Last als Auflauf von Sockets zurück, weit weg von dem Code, der es verursacht hat. Der Strom endet außerdem dort, wo der angefragte Bereich geendet hätte, und genau das macht Entscheidung 26 sowohl im 206- als auch im 200-Fall wahr.
 
 Kosten der Umkehr: keine; die Klasse ist `internal`.
+
+Umgesetzt in [#7](https://github.com/ernolf/WinDAV/pull/7).
 
 ## 30. Ein Status wird im Licht des Verbs gelesen
 
@@ -240,6 +300,8 @@ Eine gemeinsame Tabelle müsste sich für jeden von ihnen auf eine Bedeutung fes
 
 Kosten der Umkehr: die Ausnahmen sind zwei `catch`-Blöcke; sie in die Tabelle zu falten würde still ändern, was Aufrufern gesagt wird.
 
+Umgesetzt in [#7](https://github.com/ernolf/WinDAV/pull/7).
+
 ## 31. Eine Regel, die nicht passt, wird namentlich abgeschaltet, mit der Begründung daneben
 
 Jede Analyzer- und Stilregel läuft und bricht den Build. Wo eine nicht passt, wird sie in `.editorconfig` mit ihrer Nummer abgeschaltet, so eng auf die Datei begrenzt wie es geht, oder an der einzelnen Stelle mit geschriebener `Justification` unterdrückt. Nie mit einem nackten `#pragma`.
@@ -247,6 +309,8 @@ Jede Analyzer- und Stilregel läuft und bricht den Build. Wo eine nicht passt, w
 Ein Tor, das überall an ist, lohnt sich nur, wenn die Ausnahmen lesbar sind. `latest-recommended` war das Urteil eines anderen darüber, welche Regeln hier zählen, gefällt ohne diesen Code gesehen zu haben; `latest-all` plus benannte Ausnahmen legt dieses Urteil dorthin zurück, wo es hingehört, und hinterlässt eine Spur davon. Der erste Lauf brachte drei echte Funde und eine Regel, CA2000, die dem Übergang des Besitzes an `HttpClient` in einem Test nicht folgen kann.
 
 Kosten der Umkehr: keine für die Stufe selbst. Jede Ausnahme trägt ihre eigene Begründung, sie zu entfernen ist also eine Entscheidung über diese eine Regel und über nichts sonst.
+
+Umgesetzt in [#8](https://github.com/ernolf/WinDAV/pull/8).
 
 ## 32. Das Protokoll steht in `WinDav.Dav`, der Hersteller im Provider
 
@@ -258,6 +322,8 @@ Was `WebDavProvider` tut, ist damit ablesbar der Standard, und alles, was ein He
 
 Kosten der Umkehr: gering, solange die Angeln `protected virtual` bleiben. Eine vierte Angel nachzurüsten ist eine Zeile; eine Angel wieder zu entfernen bedeutet, jeden Nachfahren zu prüfen.
 
+Umgesetzt in [#9](https://github.com/ernolf/WinDAV/pull/9).
+
 ## 33. Zusatzheader sind ein Parameter des Clients, kein Wissen des Clients
 
 `DavClient.PutAsync`, `MkColAsync` und `MoveAsync` nehmen eine optionale Liste von Kopfzeilen entgegen und tragen sie unbesehen ein. Kein Herstellername steht im Client.
@@ -265,6 +331,8 @@ Kosten der Umkehr: gering, solange die Angeln `protected virtual` bleiben. Eine 
 Der Gegenentwurf wäre, den Provider seine Anfragen selbst bauen zu lassen. Dann läge die Auswertung der Statuscodes ein zweites Mal vor — welcher Code für welches Verb in Ordnung ist, steht in `DavClient` in vier Listen, und die Kopie wäre irgendwann von der Vorlage abgewichen. Eine Anfrage, die mitgegebene Kopfzeilen trägt, ist außerdem kein Herstellerwissen; welche Kopfzeilen es sind, weiß allein der Provider.
 
 Kosten der Umkehr: gering. Der Parameter ist optional und steht wegen `CA1068` vor dem `CancellationToken`, was Positionsargumente dahinter still verschiebt — die betroffenen Aufrufstellen rufen den Token seither benannt auf.
+
+Umgesetzt in [#10](https://github.com/ernolf/WinDAV/pull/10).
 
 ## 34. Der gestückelte Upload wird nur benutzt, wo er sicher ist
 
@@ -276,6 +344,8 @@ Ein gestückelter Upload liefert deshalb auch kein ETag zurück: die Antwort, di
 
 Kosten der Umkehr: keine; die drei Bedingungen stehen in einer Zeile.
 
+Umgesetzt in [#10](https://github.com/ernolf/WinDAV/pull/10).
+
 ## 35. Ein Chunk wird in einen geliehenen Puffer gelesen
 
 Jeder Chunk geht als `MemoryStream` über einen Puffer aus `ArrayPool<byte>.Shared` hinaus. Ein Upload hält damit einen Chunk im Speicher.
@@ -285,6 +355,8 @@ Ohne Kopie ginge es nicht: `StreamPayload.TryComputeLength` meldet nur für such
 Daraus folgt eine Obergrenze von 100 MB je Chunk, die die Dokumentation nicht kennt — sie erlaubt fünf Gigabyte. Sie ist das Maß dafür, was ein Upload höchstens kostet, und deckt bei den zulässigen 10000 Chunks knapp ein Terabyte Datei ab. Darüber wird abgelehnt, nicht geraten.
 
 Kosten der Umkehr: die Grenze ist eine Konstante. Der Puffer selbst wieder loszuwerden hieße, einen Strom zu bauen, der eine Länge melden kann, ohne suchbar zu sein — das ist eine Änderung an `StreamPayload`, nicht am Provider.
+
+Umgesetzt in [#10](https://github.com/ernolf/WinDAV/pull/10).
 
 ## 36. Der Produktname steht im Build, nicht im Quelltext
 
@@ -296,6 +368,8 @@ Fehlt die Metadate, wirft `ProductInfo` eine `InvalidOperationException` statt a
 
 Kosten der Umkehr: keine. Es sind zwei Zeilen in `Directory.Build.props` und eine Klasse, die niemand sonst anfasst.
 
+Umgesetzt in [#11](https://github.com/ernolf/WinDAV/pull/11).
+
 ## 37. In der Konfigurationsdatei ist kein Platz für ein Geheimnis
 
 `AccountConfiguration` trägt `SecretRef`, den Namen, unter dem die Zugangsdaten liegen. Die Zugangsdaten selbst kommen in dieser Datei nicht vor, und es gibt kein Feld, in das sie gingen.
@@ -305,6 +379,8 @@ Der Gegenentwurf wäre ein verschlüsseltes Feld in derselben Datei. Damit wäre
 Ein Test geht per Reflexion über die Eigenschaften und schlägt fehl, sobald eine wie ein Kennwortfeld heißt. Die Entscheidung steht damit im Testlauf und nicht nur hier.
 
 Kosten der Umkehr: hoch, und das ist beabsichtigt. Ein Feld hinzuzufügen hieße, den Test zu ändern, der es verbietet.
+
+Umgesetzt in [#11](https://github.com/ernolf/WinDAV/pull/11).
 
 ## 38. Eine unbrauchbare Konfiguration wird ganz abgelehnt, mit allen Gründen auf einmal
 
@@ -318,6 +394,8 @@ Geprüft wird vor dem Schreiben, nicht danach. Ein abgelehntes Speichern lässt 
 
 Kosten der Umkehr: gering für einzelne Regeln, hoch für das Prinzip. Aus „alles oder nichts" ein „so viel wie möglich" zu machen, betrifft jeden Verbraucher der Konfiguration.
 
+Umgesetzt in [#11](https://github.com/ernolf/WinDAV/pull/11).
+
 ## 39. Der Einstellungskatalog wird von Hand geschrieben und von Tests bewacht
 
 `SettingCatalogue` beschreibt jede Einstellung in ganzen Sätzen: was sie ist, was sie bewirkt, was ohne sie gilt, was sie annimmt. Erzeugt wird er nicht — die Formulierung ist der Zweck, und kein Attribut liest sich wie ein Satz.
@@ -328,6 +406,8 @@ Der Preis für einen handgeschriebenen Katalog ist, dass er veralten kann. Zwei 
 
 Kosten der Umkehr: gering. Der Katalog ist eine Liste von Objekten; ihn aus Attributen zu erzeugen wäre eine neue Klasse und dieselben Tests.
 
+Umgesetzt in [#11](https://github.com/ernolf/WinDAV/pull/11).
+
 ## 40. Die Naht zwischen Kern und Transport trägt kein HTTP
 
 `IStorageProviderFactory.Connect` bekommt `ProviderSettings`: Adresse, Benutzer, Geheimnis, entfernter Pfad, Kennung des Programms. Kein `HttpClient`, kein Handler, keine Kopfzeilen. Ein Provider, der HTTP spricht, baut sich daraus selbst einen Client; einer, der etwas anderes spricht, baut etwas anderes.
@@ -335,6 +415,8 @@ Kosten der Umkehr: gering. Der Katalog ist eine Liste von Objekten; ihn aus Attr
 Der Gegenentwurf wäre, den fertigen `HttpClient` durch die Naht zu reichen. Er wäre kürzer und stünde `WinDav.Abstractions` genau einmal an — und danach stünde dort `using System.Net.Http`, und die Regel, dass dieses Projekt keine Abhängigkeit hat, wäre nicht mehr wahr. Sie ist das einzige, was verhindert, dass der Kern eines Tages HTTP voraussetzt.
 
 Kosten der Umkehr: gering im Code, hoch im Prinzip. `ProviderSettings` ist eine Klasse mit fünf Eigenschaften; die Naht wieder aufzumachen wäre eine Zeile und nicht mehr rückgängig zu machen.
+
+Umgesetzt in [#12](https://github.com/ernolf/WinDAV/pull/12).
 
 ## 41. Die Verbindung ist das, was geschlossen wird
 
@@ -346,6 +428,8 @@ Kosten der Umkehr: gering im Code, hoch im Prinzip. `ProviderSettings` ist eine 
 
 Kosten der Umkehr: mittel. Den Provider selbst schließbar zu machen hieße, jeden Aufrufer an eine Lebensdauer zu binden, die er heute nicht kennt.
 
+Umgesetzt in [#12](https://github.com/ernolf/WinDAV/pull/12).
+
 ## 42. Drei Festlegungen im Transport, und keine davon ist Geschmack
 
 **Keine Zeitgrenze am `HttpClient`.** Sie umfasst auch das Lesen des Antwortkörpers, würde also einen großen Download dafür abschneiden, dass er lange dauert. Begrenzt wird über das Token des Aufrufers; für das Verbinden allein steht `ConnectTimeout` auf 30 Sekunden.
@@ -356,6 +440,8 @@ Kosten der Umkehr: mittel. Den Provider selbst schließbar zu machen hieße, jed
 
 Kosten der Umkehr: gering, alle drei sind je eine Eigenschaft. Die Begründungen stehen als Kommentar daneben, damit die Umkehr nicht aus Versehen passiert.
 
+Umgesetzt in [#12](https://github.com/ernolf/WinDAV/pull/12).
+
 ## 43. `Connect` schickt nichts
 
 Eine Verbindung zu bauen erreicht den Server nicht. Ein unerreichbarer Server, ein falsches Kennwort, ein Pfad, den es nicht gibt — all das zeigt sich bei der ersten Operation.
@@ -363,6 +449,8 @@ Eine Verbindung zu bauen erreicht den Server nicht. Ein unerreichbarer Server, e
 Der Gegenentwurf, beim Bauen einmal anzuklopfen, hätte zwei Fehlerzeitpunkte für denselben Fehler und einen Aufruf, der ohne Netz nicht mehr aufrufbar ist. Was `Connect` prüft, ist ausschließlich das, was es aus den Einstellungen selbst wissen kann: ein Nextcloud-Konto ohne Benutzerkennung hat keinen Pfad, also wird es abgelehnt, bevor irgendetwas gebaut wird.
 
 Kosten der Umkehr: gering für einen zusätzlichen Aufruf, der anklopft; hoch, wenn `Connect` selbst es täte, weil dann jeder Test ein Netz braucht.
+
+Umgesetzt in [#12](https://github.com/ernolf/WinDAV/pull/12).
 
 ## 44. Was durch die Naht geht, ist übersetzt
 
@@ -374,6 +462,8 @@ Der Preis ist, dass jede neue Eigenschaft, die durch die Naht soll, ein Feld und
 
 Kosten der Umkehr: gering. Ein Wörterbuch daneben zu stellen bliebe jederzeit möglich; die Rohwerte sind über `DavResource.Properties` ohnehin erreichbar.
 
+Umgesetzt in [#13](https://github.com/ernolf/WinDAV/pull/13).
+
 ## 45. Rechte sind, was getan werden darf, und `null` ist nicht `None`
 
 `EntryPermissions` ist ein `[Flags]`-Enum über acht Dinge, die man tun kann. Was ein Eintrag *ist* — geteilt, von woanders eingehängt —, steht nicht darin. Nextcloud schickt beides in derselben Buchstabenfolge, `S` und `M` neben `G` und `W`; hier trennt es sich, weil ein Verbraucher das eine für Zugriffsentscheidungen braucht und das andere für Anzeige.
@@ -383,6 +473,8 @@ Kosten der Umkehr: gering. Ein Wörterbuch daneben zu stellen bliebe jederzeit m
 Unbekannte Buchstaben fallen weg statt zu werfen. Die Liste gehört dem Server, eine spätere Fassung darf sie verlängern, und ein Listing darf daran nicht scheitern.
 
 Kosten der Umkehr: mittel. Weitere Werte anzuhängen ist billig; aus `null` und `None` einen Fall zu machen wäre eine stille Verhaltensänderung an jeder Stelle, die die Rechte auswertet.
+
+Umgesetzt in [#13](https://github.com/ernolf/WinDAV/pull/13).
 
 ## 46. Zwei schmale Angeln statt einer kopierten Objekterzeugung
 
@@ -394,6 +486,8 @@ Ohne die beiden müsste ein Hersteller `ToEntry` überschreiben und den ganzen E
 
 Kosten der Umkehr: gering. Die Angeln sind zwei Methoden mit einem Standardverhalten; sie wieder zu entfernen kostet, was das Überschreiben von `ToEntry` ohnehin gekostet hätte.
 
+Umgesetzt in [#13](https://github.com/ernolf/WinDAV/pull/13).
+
 ## 47. Angefragt wird, wofür es einen Verbraucher gibt
 
 Der PROPFIND von Nextcloud nennt acht Eigenschaften. `oc:size`, `oc:checksums`, `oc:favorite`, `oc:share-types`, `oc:tags`, `nc:has-preview`, `nc:mount-type`, `nc:is-encrypted` und die `nc:lock`-Familie sind nicht darunter.
@@ -404,6 +498,8 @@ Aus demselben Grund wird `nc:creation_time` nicht angefragt — das Handbuch sag
 
 Kosten der Umkehr: keine. Eine Zeile je Eigenschaft.
 
+Umgesetzt in [#13](https://github.com/ernolf/WinDAV/pull/13).
+
 ## 48. OCS Version 2, und der Umschlag wird vor der Nutzlast gelesen
 
 Gesprochen wird durchgehend `ocs/v2.php`. Version 1 antwortet 200, was auch immer passiert ist, und legt das Ergebnis allein in den Umschlag; Version 2 sagt es als HTTP-Status und wiederholt es innen. Geprüft wird trotzdem beides: der zweite Blick kostet einen Vergleich und deckt den Server ab, der 200 mit einem Fehler im Umschlag beantwortet.
@@ -411,6 +507,8 @@ Gesprochen wird durchgehend `ocs/v2.php`. Version 1 antwortet 200, was auch imme
 Der Umschlag selbst ist nicht generisch. `OcsPayload.Data` ist ein `JsonElement`, und gebunden wird erst, wenn der Status gelesen ist und dort ein Objekt steht. Grund: ein fehlgeschlagener Aufruf trägt `"data":[]` an der Stelle, an der sonst das Objekt steht. Ein Modell dagegen zu binden wirft einen JSON-Fehler, bevor irgendwer gesehen hat, was der Server tatsächlich gesagt hat — und der Anrufer bekäme eine Ausnahme, die nichts mit seinem Problem zu tun hat.
 
 Kosten der Umkehr: gering. Ein generischer Umschlag wäre eine Datei; die zwei Zeilen, die aus dem `JsonElement` ein Modell machen, verschwänden dabei.
+
+Umgesetzt in [#14](https://github.com/ernolf/WinDAV/pull/14).
 
 ## 49. Gefragt wird nach der Kennung, nicht geglaubt, was die Anmeldung sagt
 
@@ -422,6 +520,10 @@ Kosten der Umkehr: hoch. Sie zu streichen hieße, Anmeldenamen als Pfadbestandte
 
 In der Begründung abgelöst durch 54 und erneut durch 71; die Entscheidung bleibt stehen, der Grund hat sich geändert.
 
+Umgesetzt in [#14](https://github.com/ernolf/WinDAV/pull/14).
+
+Das Gegenstück in NcDavTray ist [`Get-NcUserId`](https://github.com/ernolf/NcDavTray/blob/main/modules/Get-NcUserId.ps1).
+
 ## 50. Der Browser wird nicht in der Herstellerschicht geöffnet
 
 `LoginFlowClient` gibt eine Adresse heraus und öffnet nichts. Wie auf diesem Rechner ein Browser geöffnet wird, ist eine Frage der Maschine; diese Assembly kennt das Protokoll. `WinDav.Providers.Nextcloud` zielt auf `net10.0` und soll es bleiben — der erste `Process.Start` mit `UseShellExecute` wäre eine Windows-Zusage in einer Schicht, die keine gibt.
@@ -429,6 +531,10 @@ In der Begründung abgelöst durch 54 und erneut durch 71; die Entscheidung blei
 `WinDav.Cli` ist die Stelle, die den Browser öffnet, so wie sie die Stelle ist, an der `ISecretStore` eine Windows-Implementierung bekommt.
 
 Kosten der Umkehr: gering. Es geht um einen Aufruf an genau einer Stelle; die Naht bleibt, wo sie ist.
+
+Umgesetzt in [#14](https://github.com/ernolf/WinDAV/pull/14).
+
+Das Gegenstück in NcDavTray ist [`Start-NcLoginFlow`](https://github.com/ernolf/NcDavTray/blob/main/modules/Start-NcLoginFlow.ps1).
 
 ## 51. Ein nicht gewährter Poll ist der Normalfall, kein Fehler
 
@@ -440,6 +546,10 @@ Die Frist wird nach dem Poll geprüft und nicht davor: die letzte Frage ist die,
 
 Kosten der Umkehr: mittel. `null` in eine Ausnahme zu verwandeln würde jede Schleife betreffen, die pollt — es sind zwei, und eine davon steht in der Klasse selbst.
 
+Umgesetzt in [#14](https://github.com/ernolf/WinDAV/pull/14).
+
+Das Gegenstück in NcDavTray ist [`Invoke-NcLoginFlowPoll`](https://github.com/ernolf/NcDavTray/blob/main/modules/Invoke-NcLoginFlowPoll.ps1).
+
 ## 52. Das App-Passwort wird gelöscht, aber nicht darauf bestanden
 
 `DeleteAppPasswordAsync` löscht das Passwort, mit dem die Anfrage gesendet wurde. Es ist das, was ein entferntes Konto dem Server schuldet: das Passwort hört auf dem Server auf zu gelten und nicht nur in diesem Programm.
@@ -447,6 +557,10 @@ Kosten der Umkehr: mittel. `null` in eine Ausnahme zu verwandeln würde jede Sch
 Scheitert es, sagt die Ausnahme, was passiert ist, und der Anrufer entfernt das Konto trotzdem. Das Handbuch sagt dasselbe. Der Benutzer kann ein liegengebliebenes App-Passwort in der Weboberfläche widerrufen; ein Konto, das sich nicht entfernen lässt, weil ein Server gerade nicht mag, ist der schlechtere Zustand.
 
 Kosten der Umkehr: keine. Wer darauf bestehen will, fängt die Ausnahme nicht ab.
+
+Umgesetzt in [#14](https://github.com/ernolf/WinDAV/pull/14).
+
+Das Gegenstück in NcDavTray ist [`Revoke-NcAppPassword`](https://github.com/ernolf/NcDavTray/blob/main/modules/Revoke-NcAppPassword.ps1).
 
 ## 53. Der Browser wird gewählt, und die Adresse lässt sich kopieren
 
@@ -457,6 +571,10 @@ Der Grund ist die Anmeldung selbst. Wer in einem anderen Browser bereits mit dem
 Was das für die Schichten heißt, steht in 50: `LoginFlowClient` liefert die Adresse und wartet, mehr nicht. Die Auswahl gehört zu `WinDav.Cli` und zur späteren Oberfläche. Das Kommandozeilenprogramm erfüllt es, indem es die Adresse ausgibt und den Standardbrowser öffnet; die Oberfläche erfüllt es mit dem Dialog, den NcDavTray heute schon hat — Auswahlliste, „Open the login page", „Copy URL", „Cancel", und das Fenster schließt sich von selbst, sobald der Server die Anmeldung bestätigt hat.
 
 Kosten der Umkehr: keine für die Schichten darunter, denn dort ändert sich nichts. Für den Benutzer ist es der Unterschied zwischen einer Anmeldung, die er führen kann, und einer, die ihn führt.
+
+Umgesetzt in [#22](https://github.com/ernolf/WinDAV/pull/22).
+
+Die Gegenstücke in NcDavTray sind [`Get-InstalledBrowsers`](https://github.com/ernolf/NcDavTray/blob/main/modules/Get-InstalledBrowsers.ps1) und [`Open-UrlInBrowser`](https://github.com/ernolf/NcDavTray/blob/main/modules/Open-UrlInBrowser.ps1).
 
 ## 54. Ein Konto ist ein Anmeldename mit seinem Passwort
 
@@ -470,6 +588,10 @@ Damit ist die Begründung aus 49 überholt: der Pfad wird nicht aus der Kennung 
 
 Kosten der Umkehr: gering. Eine spätere Gleichschaltung setzt auf dem auf, was hier steht, und nimmt nichts zurück.
 
+Umgesetzt in [#22](https://github.com/ernolf/WinDAV/pull/22).
+
+Die Gegenstücke in NcDavTray sind [`Confirm-LoginNameSwitch`](https://github.com/ernolf/NcDavTray/blob/main/modules/Confirm-LoginNameSwitch.ps1) und [`Switch-AccountLoginName`](https://github.com/ernolf/NcDavTray/blob/main/modules/Switch-AccountLoginName.ps1).
+
 ## 55. Hrefs werden entschlüsselt und segmentweise verglichen
 
 `DavPath.FromHref` vergleicht die Basis und den vom Server geschriebenen href nicht mehr als Zeichenketten, sondern Segment für Segment und in entschlüsselter Form.
@@ -479,6 +601,8 @@ Der Anlass war ein Konto, das über eine E-Mail-Adresse angemeldet wurde. Dieses
 Der segmentweise Vergleich behebt nebenbei einen zweiten Fehler: ein `StartsWith` auf dem ganzen Pfad hält `/files/ernolfine` für etwas unterhalb von `/files/ernolf` und liefert `ine` als Namen zurück. Ein Segment endet, wo es endet.
 
 Kosten der Umkehr: keine. Es ist eine Stelle, und sie ist die einzige, die Escaping überhaupt anfasst.
+
+Umgesetzt in [#15](https://github.com/ernolf/WinDAV/pull/15).
 
 ## 56. WinFsp wird als NuGet-Bindung eingebunden, der Treiber ist eine Mindestanforderung
 
@@ -496,6 +620,8 @@ Welche MSI der Installer später mitbringt, wird beim Release entschieden, je na
 
 Kosten der Umkehr: gering. Die Bindung anzuheben ist eine Zeile in der `.csproj` und ein `dotnet restore`, damit die Sperrdatei nachzieht. Der Preis liegt nicht im Bauen, sondern in der Folge: mit der Bindung steigt die Mindestanforderung für alle Anwender, und der Installer muss dann die passende MSI mitbringen.
 
+Umgesetzt in [#16](https://github.com/ernolf/WinDAV/pull/16).
+
 ## 57. Ein Mount ist ein Netzlaufwerk, kann aber als lokaler Datenträger auftreten
 
 `FileSystemHost.Prefix` entscheidet, als was Windows einen Mount einordnet. Ist er gesetzt, steht das Laufwerk unter „Netzwerkadressen" und gilt als Netzlaufwerk; ist er leer, steht es unter „Geräte und Laufwerke" und gilt als lokale Platte. Beides wurde im Spike gesehen, beides kostet eine Zeile.
@@ -506,6 +632,8 @@ Der lokale Datenträger bleibt als Schalter erreichbar. Das ist kein Notbehelf, 
 
 Kosten der Umkehr: eine Eigenschaft am Host. Sie wird beim Einhängen gesetzt und danach nicht mehr angefasst.
 
+Umgesetzt in [#16](https://github.com/ernolf/WinDAV/pull/16) und [#17](https://github.com/ernolf/WinDAV/pull/17).
+
 ## 58. Name und Symbol eines Mounts gehören dem Benutzer
 
 Jeder Mount trägt einen Namen, der vorbelegt und überschreibbar ist. Vorbelegt wird wie in NcDavTray: `anmeldename@server` für die Wurzel eines Servers, sonst der Name des Ordners. Der Benutzer kann ihn beim Anlegen ändern und später bearbeiten.
@@ -513,7 +641,7 @@ Jeder Mount trägt einen Namen, der vorbelegt und überschreibbar ist. Vorbelegt
 Das Symbol ist eine Wahl aus dreien, für jeden Mount einzeln:
 
 - **Das Standardsymbol für Netzlaufwerke.** Es entsteht dadurch, dass nichts geschrieben wird: kein `DefaultIcon`, und ein vorhandenes wird entfernt. Wer nichts Besonderes will, soll auch nichts in seiner Registrierung stehen haben.
-- **Das Favicon des Servers.** Damit sieht man im Explorer, zu welcher Instanz ein Laufwerk gehört, ohne den Namen zu lesen. Das ist die Vorbelegung, weil sie ohne Zutun zustande kommt: geholt wird es beim Anlegen des Mounts, so wie es `Get-FavIconFilePath.ps1` in NcDavTray tut.
+- **Das Favicon des Servers.** Damit sieht man im Explorer, zu welcher Instanz ein Laufwerk gehört, ohne den Namen zu lesen. Das ist die Vorbelegung, weil sie ohne Zutun zustande kommt: geholt wird es beim Anlegen des Mounts, so wie es [`Get-FavIconFilePath.ps1`](https://github.com/ernolf/NcDavTray/blob/main/modules/Get-FavIconFilePath.ps1) in NcDavTray tut.
 - **Ein Symbol nach Wahl.** Es kommt aus einer Sammlung, die WinDAV mitbringt und die noch anzulegen ist; die Wahl ist eine Liste mit Vorschau. Wer eine eigene `.ico` hat, wählt stattdessen sie aus dem Dateisystem. Kopiert wird sie dorthin, wo auch die Favicons liegen, damit der Wert in der Registrierung auf einen Pfad zeigt, der dem Mount gehört, und nicht auf einen Ordner, aus dem die Datei zufällig stammte und der morgen leer sein kann.
 
 Für alle drei bleibt gleich, wo es steht, in welcher Form (`"<pfad>.ico, 0"`) und dass es zyklisch nachgezogen wird. Die Wahl entscheidet nur, welcher Pfad dort steht — oder ob dort überhaupt etwas steht.
@@ -525,13 +653,15 @@ Der Weg dorthin ist in NcDavTray fertig entwickelt und wird von dort übernommen
 - **Der Name** unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\MountPoints2\<Schlüssel>` im Wert `_LabelFromReg` (REG_SZ). Der Schlüsselname wird gebildet, wie der Explorer ihn bildet: kein Laufwerksbuchstabe, `##` voran, die Pfadteile mit `#` verbunden, also `##server#pfad`. NcDavTray schreibt die kanonische Form ohne `DavWWWRoot` und prüft beim Lesen zusätzlich die Form mit `DavWWWRoot` und eine Geschwisterform mit angehängtem `#`, weil manche Windows-Stände sie anlegen. Fehlt der Schlüssel, wird er erzeugt.
 - **Das Symbol** unter `HKCU\Software\Classes\Applications\Explorer.exe\Drives\<X>\DefaultIcon` im Standardwert, als `"<pfad>.ico, 0"`. Das hängt am Laufwerksbuchstaben, nicht an der Einhängetechnik, und sollte deshalb unverändert übernehmbar sein.
 
-Beides wird nicht einmalig geschrieben, sondern **beobachtet und nachgezogen**: NcDavTray prüft zyklisch, ob Name und Symbol noch stehen, und schreibt sie andernfalls erneut. Diese Idempotenz ist Teil des Verfahrens, nicht ein Zusatz. Die Vorlage sind `Set-MP2LabelExactExact.ps1`, `Set-DriveIconHKCU.ps1`, `Get-MP2KeyNames.ps1`, `Test-MP2LabelApplied.ps1`, `Test-DriveIconApplied.ps1` und `Ensure-BrandingTick.ps1` in `NDT-2\modules\`.
+Beides wird nicht einmalig geschrieben, sondern **beobachtet und nachgezogen**: NcDavTray prüft zyklisch, ob Name und Symbol noch stehen, und schreibt sie andernfalls erneut. Diese Idempotenz ist Teil des Verfahrens, nicht ein Zusatz. Die Vorlage sind [`Set-MP2LabelExactExact.ps1`](https://github.com/ernolf/NcDavTray/blob/main/modules/Set-MP2LabelExactExact.ps1), [`Set-DriveIconHKCU.ps1`](https://github.com/ernolf/NcDavTray/blob/main/modules/Set-DriveIconHKCU.ps1), [`Get-MP2KeyNames.ps1`](https://github.com/ernolf/NcDavTray/blob/main/modules/Get-MP2KeyNames.ps1), [`Test-MP2LabelApplied.ps1`](https://github.com/ernolf/NcDavTray/blob/main/modules/Test-MP2LabelApplied.ps1), [`Test-DriveIconApplied.ps1`](https://github.com/ernolf/NcDavTray/blob/main/modules/Test-DriveIconApplied.ps1) und [`Ensure-BrandingTick.ps1`](https://github.com/ernolf/NcDavTray/blob/main/modules/Ensure-BrandingTick.ps1) in NcDavTray.
 
 Am Spike gemessen und bestätigt. Der Explorer legt für einen WinFsp-Mount mit Prefix `\windav-spike\empty` von sich aus den Schlüssel `##windav-spike#empty` an, also genau die Form, die NcDavTray für Mounts des Mini-Redirectors bildet. Er belegt ihn dabei mit `_LabelFromDesktopINI`; ein danebengeschriebenes `_LabelFromReg` setzt sich durch. Aus `empty (\windav-spike) (X:)` wurde `Nextcloud global-social (X:)`, und `DefaultIcon` unter `Drives\X` ersetzte das Laufwerkssymbol durch das Server-Favicon. Beide Werte einzeln entfernt, beide Anzeigen fielen auf den Ausgangszustand zurück. Die Mechanik aus NcDavTray ist damit unverändert übertragbar, und der Prefix allein liefert ohne jedes Zutun schon einen brauchbaren Namen.
 
 Gemessen wurde dabei auch, dass der Explorer die beiden Ansichten getrennt zwischenspeichert: der Name schlug zuerst in der Liste durch, das Symbol zuerst im Navigationsbaum, und beim Entfernen entsprechend umgekehrt. Das ist kein Fehler des Verfahrens, sondern genau der Grund für das zyklische Nachziehen im Absatz darüber.
 
 Kosten der Umkehr: keine für das Dateisystem. Name und Symbol sind Einträge neben dem Mount und ändern nichts an dem, was eingehängt ist.
+
+Umgesetzt in [#20](https://github.com/ernolf/WinDAV/pull/20).
 
 ## 59. Der Fernpfad wird einmal gesetzt, und zwar am Anbieter
 
@@ -541,6 +671,8 @@ Gesetzt wird deshalb der Anbieter. Er ist die Stelle, an der die Beschränkung a
 
 Kosten der Umkehr: eine Zeile in `MountCommand`. Beide Wege führen zum selben Laufwerk; die Wahl entscheidet nur, welche Schicht die Grenze kennt.
 
+Umgesetzt in [#17](https://github.com/ernolf/WinDAV/pull/17).
+
 ## 60. Ein Kennwort wird erfragt, nie übergeben
 
 `mount` hat keine Option für das Kennwort. Wer eines braucht, wird danach gefragt, und die Eingabe erscheint nicht auf dem Schirm. Der Grund ist nicht Vorsicht, sondern die Beobachtbarkeit einer Befehlszeile: sie steht in der Verlaufsdatei der Shell und in der Prozessliste, aus der sie jedes Programm mit den Rechten des Benutzers auslesen kann.
@@ -548,6 +680,8 @@ Kosten der Umkehr: eine Zeile in `MountCommand`. Beide Wege führen zum selben L
 Umgeleitete Eingabe wird trotzdem gelesen, damit `windav mount … < datei` in einem Skript funktioniert. Das ist die Stelle, an der Automatisierung heute möglich ist; das eigentliche Mittel dafür wird der Kontospeicher, sobald es ihn gibt, und dann verschwindet auch die Frage.
 
 Kosten der Umkehr: gering, aber die Umkehr ist nicht vorgesehen. Eine Option ließe sich hinzufügen, ohne etwas zu brechen — sie wäre nur eine Einladung, das Kennwort dorthin zu schreiben, wo es nicht hingehört.
+
+Umgesetzt in [#17](https://github.com/ernolf/WinDAV/pull/17).
 
 ## 61. Ein Mount lebt so lange wie der Befehl, der ihn hält
 
@@ -559,6 +693,8 @@ Vor dem Einhängen steht genau eine Anfrage an den Server. Sie kostet einen Umla
 
 Kosten der Umkehr: keine. Der Dienst wird dieselben Bausteine benutzen und nur anders leben.
 
+Umgesetzt in [#17](https://github.com/ernolf/WinDAV/pull/17).
+
 ## 62. Ein Fehlschlag ist ein Satz und eine Zahl
 
 Beendet wird mit `0`, wenn getan wurde, was verlangt war, mit `2`, wenn die Befehlszeile falsch war und nichts versucht wurde, und mit `1`, wenn der Versuch nicht geglückt ist. Die Trennung ist die, die ein Skript braucht: `2` heißt „so nicht", `1` heißt „so schon, aber es ging nicht".
@@ -569,6 +705,8 @@ Der fehlende Treiber bekommt eine eigene Meldung, weil er der wahrscheinlichste 
 
 Kosten der Umkehr: keine. Die Zahlen stehen an einer Stelle in `Program`.
 
+Umgesetzt in [#17](https://github.com/ernolf/WinDAV/pull/17).
+
 ## 63. Ein Datum auf der Epoche gilt als nicht gesagt
 
 `DAV:creationdate` ist eine Pflichteigenschaft: ein Server, der keine Erstellungszeit hat, muss trotzdem eine nennen, und was er nennt, ist die Unix-Epoche. Nextcloud macht das für praktisch jede Datei. Wörtlich gelesen ist das ein gültiges Datum, und der Explorer zeigt es auch so an: **1. Januar 1970, 01:00:00**, bei jeder Datei im Mount.
@@ -578,6 +716,8 @@ Gelesen wird es deshalb als Abwesenheit. `DavResource.CreationDate` ist `null`, 
 Die Alternative wäre gewesen, das im Dateisystem zu tun statt in der Protokollschicht. Dagegen spricht, dass es keine Eigenheit des Mounts ist, sondern eine des Protokolls: jeder Verbraucher von `DavResource` bekäme sonst dasselbe falsche Datum und müsste dieselbe Regel noch einmal aufschreiben.
 
 Kosten der Umkehr: eine Zeile. Was verloren geht, ist eine Datei, die wirklich am 1. Januar 1970 angelegt wurde — der Fall, den es nicht gibt, gegen den, den es gerade gab.
+
+Umgesetzt in [#18](https://github.com/ernolf/WinDAV/pull/18).
 
 ## 64. Frei ist, was der Server sagt — gesamt ist frei plus belegt
 
@@ -590,6 +730,8 @@ Gerechnet wird danach nach einer Regel: **frei** ist, was der Server sagt, sonst
 Verworfen: die Gesamtgröße aus dem Belegten hochrechnen, wenn das Freie fehlt. Das wäre eine Grenze, die der Server nie genannt hat. Ebenso verworfen: ein Rechenfehler als Fehler durchreichen — `GetVolumeInfo` fängt den Fehlschlag und zeigt die Headroom-Ansicht, weil ein Laufwerk, das seine eigene Größe mit einem Fehler beantwortet, kaputt aussieht.
 
 Kosten der Umkehr: gering. Die Regel steht in drei Zeilen in `GetVolumeInfo`; das Lesen der beiden Eigenschaften ist davon unberührt und bleibt auch dann richtig, wenn die Anzeige anders entschieden wird.
+
+Umgesetzt in [#19](https://github.com/ernolf/WinDAV/pull/19).
 
 ## 65. Name und Symbol werden geschrieben, nachgezogen und wieder weggenommen
 
@@ -612,6 +754,10 @@ Entscheidung 58 legt fest, was der Explorer zeigen soll; hier steht, wie. Das Ve
 **Das Symbol wird noch nicht kopiert.** Entscheidung 58 will die gewählte `.ico` dorthin kopiert haben, wo auch die Favicons liegen. Solange es weder Favicon-Abruf noch Sammlung gibt, gibt es diesen Ort nicht; `--icon` nimmt den Pfad, wie er dasteht, absolut gemacht. Das Kopieren gehört in die Scheibe, die die Auswahl bringt — dort ist es auch erst nötig, weil die Datei dann aus einem beliebigen Ordner kommt.
 
 Kosten der Umkehr: keine für den Mount. Name und Symbol sind Einträge daneben; fällt das Ganze weg, heißt das Laufwerk wieder, wie Windows es nennt.
+
+Umgesetzt in [#20](https://github.com/ernolf/WinDAV/pull/20).
+
+Die Gegenstücke in NcDavTray sind [`Apply-WebDavBranding`](https://github.com/ernolf/NcDavTray/blob/main/modules/Apply-WebDavBranding.ps1) und [`Remove-DriveIconHKCU`](https://github.com/ernolf/NcDavTray/blob/main/modules/Remove-DriveIconHKCU.ps1).
 ## 66. Ein Vorrat, der sich wie ein Sync-Client anfühlt, ohne einer zu sein
 
 `SCOPE.md` §4 sagt „kein Sync-Client", und das bleibt so. Was daneben fehlte, ist die Zusage, die ein eingebundenes Laufwerk erst brauchbar macht: dass Blättern nicht wartet und dass eine große Datei nicht zweimal über die Leitung geht. Beides ist kein Synchronisieren, beides ist Zwischenspeichern — es sah nur deshalb nach Synchronisieren aus, weil der Windows-WebClient es so schlecht kann, dass man es für unmöglich hält.
@@ -632,6 +778,8 @@ Verworfen: die Cloud Files API, mit der der OneDrive-Client seine Platzhalter, s
 
 Kosten der Umkehr: gering, solange die Grenze steht. Ein Vorrat, der nichts überlebt, ist wegzulassen, ohne dass jemand Daten vermisst. Teuer würde erst der Schritt darüber hinaus — etwas, das einen Neustart überlebt, muss beim Start abgeglichen werden, und ab da ist es ein Sync-Client.
 
+Noch nicht umgesetzt. Das Vorausholen der Verzeichnisse steht in [#27](https://github.com/ernolf/WinDAV/issues/27), die Invalidierung in [#42](https://github.com/ernolf/WinDAV/issues/42); für den Inhalts-Cache und das Pinning gibt es kein eigenes Issue.
+
 ## 67. Eine Oberfläche, und zwar im selben Produkt
 
 `SCOPE.md` §4 sagte, die Oberfläche sei NcDavTray 3 und komme daneben. Das dreht sich um: sie kommt als Teil von WinDAV.
@@ -645,6 +793,8 @@ Kosten der Umkehr: gering, solange die Grenze steht. Ein Vorrat, der nichts übe
 Offen und hier ausdrücklich nicht entschieden: ob die Oberfläche den Kern unmittelbar benutzt oder über die Named Pipe aus §6.5 mit einem laufenden Dienst spricht. Das hängt an der Frage „Dienst oder Benutzer-Agent", die in §10 seit dem ersten Tag offen ist, und es wird zusammen mit ihr entschieden, nicht vorher.
 
 Kosten der Umkehr: gering und rein äußerlich. Beides sind eigene ausführbare Dateien über demselben Kern; ob sie aus einem Installer kommen oder aus zweien, ändert an ihnen keine Zeile.
+
+Noch nicht umgesetzt, und in keinem Issue verzeichnet.
 
 ## 68. Zwei Geheimnisspeicher hinter einer Naht, DPAPI zuerst
 
@@ -664,6 +814,8 @@ Verworfen: das Geheimnis neben die Konfiguration zu legen (siehe oben, der Domä
 
 Kosten der Umkehr: gering. Die Naht ist der Punkt: was den Speicher wechselt, ist eine Zeile beim Bauen des Programms und ein Umzug der vorhandenen Geheimnisse, den ein Konto auch dadurch erledigen kann, dass es sich einmal neu anmeldet.
 
+Umgesetzt in [#22](https://github.com/ernolf/WinDAV/pull/22).
+
 ## 69. Was eine Anmeldung ausgegeben hat, wird beim Entfernen zurückgegeben
 
 `account remove` löscht das App-Passwort auch auf dem Server, nicht nur im örtlichen Speicher. Der Aufruf ist `DELETE ocs/v2.php/core/apppassword`, angemeldet mit genau diesem Passwort; `OcsClient.DeleteAppPasswordAsync` steht seit der OCS-Scheibe im Baum und war bis hierher ungenutzt.
@@ -682,6 +834,10 @@ Kosten der Umkehr: gering. Die Naht ist der Punkt: was den Speicher wechselt, is
 
 Kosten der Umkehr: gering. Es ist ein Aufruf an einer Stelle und ein Feld in der Konfiguration, dessen Fehlen `false` bedeutet.
 
+Umgesetzt in [#22](https://github.com/ernolf/WinDAV/pull/22).
+
+Das Gegenstück in NcDavTray ist [`Revoke-NcAppPassword`](https://github.com/ernolf/NcDavTray/blob/main/modules/Revoke-NcAppPassword.ps1).
+
 ## 70. Ein Konto ist Server und Benutzer, und sein Geheimnis liegt unter einem eigenen Schlüssel
 
 Zwei Dinge waren an der Buchführung falsch, und beide zeigen sich, sobald man dasselbe Konto zweimal anlegt.
@@ -697,6 +853,10 @@ Zwei Dinge waren an der Buchführung falsch, und beide zeigen sich, sobald man d
 **Abgelehnt wird erst, nachdem zurückgegeben wurde.** Beim Login Flow steht der Benutzername erst fest, wenn das Passwort bereits ausgegeben ist. Eine Ablehnung an dieser Stelle würde also genau das hinterlassen, was 69 abschafft. Deshalb wird das eben erhaltene Passwort widerrufen und danach abgelehnt.
 
 Kosten der Umkehr: gering. Der Schlüssel ist eine Zeile beim Anlegen, die Ablehnung eine Prüfung an einer Stelle.
+
+Umgesetzt in [#22](https://github.com/ernolf/WinDAV/pull/22).
+
+Die Gegenstücke in NcDavTray sind [`Get-AccountKey`](https://github.com/ernolf/NcDavTray/blob/main/modules/Get-AccountKey.ps1) und [`Get-MountIdentity`](https://github.com/ernolf/NcDavTray/blob/main/modules/Get-MountIdentity.ps1).
 
 ## 71. Vier Namen für ein Konto: uuid, id, userId, loginId
 
@@ -727,6 +887,8 @@ Aus 70 bleibt der eigene Schlüssel für das Geheimnis bestehen: `secretRef` ist
 
 Kosten der Umkehr: mittel. Es sind zwei Felder mehr im Schema und ein Feld mit anderer Bedeutung; solange nichts veröffentlicht ist, kostet jede Änderung daran nur das Neuanlegen der Konten.
 
+Umgesetzt in [#22](https://github.com/ernolf/WinDAV/pull/22).
+
 ## 72. `mount` nimmt ein Konto
 
 Die Konten liegen seit 71 in der Konfiguration, und kein Mount benutzt sie. `windav mount` tippt weiterhin Adresse und Anmeldenamen aus und fragt bei jedem Start nach dem Passwort. Der `AccountConnector` steht fertig und geprüft im Kern und hat keinen Aufrufer. Das wird jetzt zusammengeführt: `windav mount --account <id|uuid>`.
@@ -746,6 +908,8 @@ Die Konten liegen seit 71 in der Konfiguration, und kein Mount benutzt sie. `win
 **`mount` schreibt nichts.** Kein Eintrag unter `mounts[]`, kein Anfassen der Konfiguration; gelesen wird nur. Ein Mount, der sich merkt, dass es ihn gibt, ist die nächste Scheibe, und dorthin gehört auch `account unify` aus 71, weil es dann zum ersten Mal etwas umzuziehen gibt.
 
 Kosten der Umkehr: gering. Es ist eine Option, ein zweiter Einstieg in eine vorhandene Klasse und eine Verschiebung des Zeitpunkts, an dem der Name abgeleitet wird.
+
+Umgesetzt in [#23](https://github.com/ernolf/WinDAV/pull/23).
 
 ## 73. Ein Mount, der bleibt
 
@@ -770,3 +934,5 @@ Seit 72 nimmt `mount` ein Konto entgegen und schreibt nichts. Was einmal getippt
 **Keine Schemaänderung.** `version` bleibt 1. Vier Felder kommen hinzu, keines ändert seine Bedeutung, und ein Feld, das nicht dasteht, liest sich als seine Vorgabe. Veröffentlicht ist ohnehin nichts.
 
 Kosten der Umkehr: gering. Es sind vier Felder in einem Zweig, den bis zu dieser Scheibe nichts geschrieben hat, drei Unterverben und eine Regel darüber, wie das erste Wort nach `mount` gelesen wird.
+
+Umgesetzt in [#24](https://github.com/ernolf/WinDAV/pull/24).
