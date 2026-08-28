@@ -1,7 +1,8 @@
 **WinDAV**
 
-[Home](Home)
+- [Home](Home)
 
 **Development**
 
-[Decisions](Decisions)
+- [Decisions](Decisions)
+- [Entscheidungen](Entscheidungen) (deutsch)

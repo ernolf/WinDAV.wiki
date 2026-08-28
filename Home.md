@@ -11,5 +11,6 @@ Nothing here yet. Installation, the command line, accounts and mounts get their 
 ## Development
 
 - **[Decisions](Decisions)** — every decision the code rests on, with the reason for it and what reversing it would cost. Written before the code, appended to and never renumbered.
+- **[Entscheidungen](Entscheidungen)** — the same document in German. Where the two disagree, the English one is the one that counts.
 
 The repository carries only what ships: source, tests, workflows, licences. What a person reads about the project lives here.
