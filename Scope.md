@@ -4,46 +4,16 @@ What WinDAV is, what it is deliberately not, and why it exists at all. This page
 
 ## Contents
 
-- [1. The claim in one sentence](#1-the-claim-in-one-sentence)
-- [2. One product, three parts](#2-one-product-three-parts)
-- [3. Why generic, and why now](#3-why-generic-and-why-now)
+- [1. Why generic, and why now](#1-why-generic-and-why-now)
+- [2. The claim in one sentence](#2-the-claim-in-one-sentence)
+- [3. One product, three parts](#3-one-product-three-parts)
 - [4. The limits it starts from](#4-the-limits-it-starts-from)
 - [5. What WinDAV is not](#5-what-windav-is-not)
 - [6. What is impossible, and will stay impossible](#6-what-is-impossible-and-will-stay-impossible)
 - [7. The stages](#7-the-stages)
 - [8. How the claim will be measured](#8-how-the-claim-will-be-measured)
 
-## 1. The claim in one sentence
-
-**WinDAV** mounts WebDAV storage as a drive in Windows through a real file system driver — without the limits of the Windows WebClient, with a complete RFC 4918 implementation including locking, operated through a command line that is at the same time the backend for user interfaces. Server-specific abilities arrive through **providers**; the first one is called **Nextcloud** and makes use of what exists there beyond plain WebDAV.
-
-## 2. One product, three parts
-
-| Part | What it is |
-| --- | --- |
-| Core | driver binding, file system semantics, RFC 4918, HTTP, cache, configuration, service. Knows nothing about Nextcloud |
-| Provider | the server-specific abilities. The first one is *Nextcloud*: chunked and bulk upload, OCS, `files_lock`, `notify_push`, Login Flow v2, trash bin, versions, tags |
-| Surface | the CLI, and the graphical interface over it — tray icon, mounts, accounts, settings. Both are called WinDAV, both sit on the same core |
-
-All three live in `ernolf/WinDAV`. The provider sits there on purpose, the way rclone ships its backends: a repository of its own for a component that cannot run without the core would be administration without a return. The graphical interface sits there for the same reason and for one more — it is not worth a program of its own that exists only to operate another one.
-
-**What a user installs is WinFsp and WinDAV, and nothing after that.** The core and the CLI are always installed. The graphical part comes with them and can be deselected in the installer, for anyone putting the CLI underneath their own scripts, on a server, or in a session without a desktop. It carries what NcDavTray does today; the plan of a separate successor to NcDavTray as the interface was given up in [decision 67](https://github.com/ernolf/WinDAV/wiki/Decisions#67-one-interface-and-in-the-same-product).
-
-### NcDavTray, and what carries over
-
-**NcDavTray 2 stays as it is** and keeps the WebClient backend. It is not a discarded first attempt. Years of work went into getting everything out of the Windows redirector that there is to get, and the result is worth looking at. Where the WebClient can be tuned, NcDavTray tunes it — the registry values from [section 4](#4-the-limits-it-starts-from) are settings in its own interface rather than a page in a manual; where it cannot be tuned, NcDavTray works around it or says so plainly. It is mature, it is stable, it is still being maintained, and problems that turn up will be fixed.
-
-It is also the answer for the case where there are no administrator rights, which WinDAV can never be — the WinFsp driver comes through an MSI. Until WinDAV is finished, NcDavTray remains an entirely satisfying alternative for many people, and for that one case it remains one afterwards.
-
-And this is where the experience comes from that WinDAV is built on. Every limit in [section 4](#4-the-limits-it-starts-from) was met in NcDavTray first, most of them the hard way; the two-identity limit was measured there, not read about somewhere. Not one line of the PowerShell carries over. Almost everything else does.
-
-### The provider boundary
-
-The core must know nothing about Nextcloud. That is not a matter of style but the condition under which WinDAV can keep the promise above.
-
-**The rule it is decided by:** an abstraction is only proven once there is a second implementation. So a second, lean provider for plain RFC 4918 WebDAV without extensions comes early. It costs little and is the only remedy against a provider interface that in truth only describes Nextcloud.
-
-## 3. Why generic, and why now
+## 1. Why generic, and why now
 
 Microsoft **deprecated the WebClient service in November 2023**. The entry in [Deprecated features in the Windows client](https://learn.microsoft.com/windows/whats-new/deprecated-features) is two sentences long:
 
@@ -56,6 +26,36 @@ The Nextcloud community reacted in the same month. The thread [End of Microsoft 
 That leaves a gap nobody fills. From then on, a free WebDAV client with a real drive letter is not *one* alternative but the answer to "Windows can no longer do WebDAV". This is the reason to keep the core generic: the same work, incomparably more reach.
 
 The name is free. Among the established Windows WebDAV clients — WinSCP, BitKinex, CloudMounter, WebDrive, CarotDAV, Mountain Duck — it is not taken, and there is no project of note by that name on GitHub. It also sits cleanly next to **WinFsp**, which it builds on: the same naming logic, understood at once.
+
+## 2. The claim in one sentence
+
+**WinDAV** mounts WebDAV storage as a drive in Windows through a real file system driver — without the limits of the Windows WebClient, with a complete RFC 4918 implementation including locking, operated through a command line that is at the same time the backend for user interfaces. Server-specific abilities arrive through **providers**; the first one is called **Nextcloud** and makes use of what exists there beyond plain WebDAV.
+
+## 3. One product, three parts
+
+| Part | What it is |
+| --- | --- |
+| Core | driver binding, file system semantics, RFC 4918, HTTP, cache, configuration, service. Knows nothing about Nextcloud |
+| Provider | the server-specific abilities. The first one is *Nextcloud*: chunked and bulk upload, OCS, `files_lock`, `notify_push`, Login Flow v2, trash bin, versions, tags |
+| Surface | the CLI, and the graphical interface over it — tray icon, mounts, accounts, settings. Both are called WinDAV, both sit on the same core |
+
+All three live in `ernolf/WinDAV`. The provider sits there on purpose, the way rclone ships its backends: a repository of its own for a component that cannot run without the core would be administration without a return. The graphical interface sits there for the same reason and for one more — it is not worth a program of its own that exists only to operate another one.
+
+**What a user installs is WinFsp and WinDAV, and nothing after that.** The core and the CLI are always installed. The graphical part comes with them and can be deselected in the installer, for anyone putting the CLI underneath their own scripts, on a server, or in a session without a desktop. It carries what NcDavTray does today; the plan of a separate successor to NcDavTray as the interface was given up in [decision 67](https://github.com/ernolf/WinDAV/wiki/Decisions#67-one-interface-and-in-the-same-product).
+
+### [NcDavTray](https://github.com/ernolf/NcDavTray), and what carries over
+
+**NcDavTray 2 stays as it is** and keeps the WebClient backend. It is not a discarded first attempt. Years of work went into getting everything out of the Windows redirector that there is to get, and the result is worth looking at. Where the WebClient can be tuned, NcDavTray tunes it — the registry values from [section 4](#4-the-limits-it-starts-from) are settings in its own interface rather than a page in a manual; where it cannot be tuned, NcDavTray works around it or says so plainly. It is mature, it is stable, it is still being maintained, and problems that turn up will be fixed.
+
+It is also the answer for the case where there are no administrator rights, which WinDAV can never be — the WinFsp driver comes through an MSI. Until WinDAV is finished, NcDavTray remains an entirely satisfying alternative for many people, and for that one case it remains one afterwards.
+
+And this is where the experience comes from that WinDAV is built on. Every limit in [section 4](#4-the-limits-it-starts-from) was met in NcDavTray first, most of them the hard way; the two-identity limit was measured there, not read about somewhere. Not one line of the PowerShell carries over. Almost everything else does.
+
+### The provider boundary
+
+The core must know nothing about Nextcloud. That is not a matter of style but the condition under which WinDAV can keep the promise above.
+
+**The rule it is decided by:** an abstraction is only proven once there is a second implementation. So a second, lean provider for plain RFC 4918 WebDAV without extensions comes early. It costs little and is the only remedy against a provider interface that in truth only describes Nextcloud.
 
 ## 4. The limits it starts from
 
