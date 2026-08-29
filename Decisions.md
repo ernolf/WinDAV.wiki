@@ -855,7 +855,7 @@ Rejected: the Cloud Files API, with which the OneDrive client gets its placehold
 
 Cost of reversal: low, as long as the line holds. A store that survives nothing can be left out without anyone missing data. Only the step beyond it would get expensive — something that survives a restart has to be reconciled at start, and from there on it is a sync client.
 
-Not built yet. The directory prefetch is tracked in [#27](https://github.com/ernolf/WinDAV/issues/27) and the invalidation in [#42](https://github.com/ernolf/WinDAV/issues/42); the content cache and pinning have no issue of their own.
+Not built yet. The directory prefetch is tracked in [#27](https://github.com/ernolf/WinDAV/issues/27), the invalidation in [#42](https://github.com/ernolf/WinDAV/issues/42), and the content cache with pinning in [#47](https://github.com/ernolf/WinDAV/issues/47).
 
 ## 67. One interface, and in the same product
 
@@ -871,7 +871,7 @@ Open and expressly not decided here: whether the interface uses the core directl
 
 Cost of reversal: low and purely external. Both are separate executables over the same core; whether they come from one installer or two changes not a line in them.
 
-Not built yet, and tracked by no issue.
+Not built yet, tracked in [#48](https://github.com/ernolf/WinDAV/issues/48).
 
 ## 68. Two secret stores behind one seam, DPAPI first
 

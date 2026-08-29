@@ -854,7 +854,7 @@ Verworfen: die Cloud Files API, mit der der OneDrive-Client seine Platzhalter, s
 
 Kosten der Umkehr: gering, solange die Grenze steht. Ein Vorrat, der nichts überlebt, ist wegzulassen, ohne dass jemand Daten vermisst. Teuer würde erst der Schritt darüber hinaus — etwas, das einen Neustart überlebt, muss beim Start abgeglichen werden, und ab da ist es ein Sync-Client.
 
-Noch nicht umgesetzt. Das Vorausholen der Verzeichnisse steht in [#27](https://github.com/ernolf/WinDAV/issues/27), die Invalidierung in [#42](https://github.com/ernolf/WinDAV/issues/42); für den Inhalts-Cache und das Pinning gibt es kein eigenes Issue.
+Noch nicht umgesetzt. Das Vorausholen der Verzeichnisse steht in [#27](https://github.com/ernolf/WinDAV/issues/27), die Invalidierung in [#42](https://github.com/ernolf/WinDAV/issues/42), der Inhaltscache samt Anheften in [#47](https://github.com/ernolf/WinDAV/issues/47).
 
 ## 67. Eine Oberfläche, und zwar im selben Produkt
 
@@ -870,7 +870,7 @@ Offen und hier ausdrücklich nicht entschieden: ob die Oberfläche den Kern unmi
 
 Kosten der Umkehr: gering und rein äußerlich. Beides sind eigene ausführbare Dateien über demselben Kern; ob sie aus einem Installer kommen oder aus zweien, ändert an ihnen keine Zeile.
 
-Noch nicht umgesetzt, und in keinem Issue verzeichnet.
+Noch nicht umgesetzt, verzeichnet in [#48](https://github.com/ernolf/WinDAV/issues/48).
 
 ## 68. Zwei Geheimnisspeicher hinter einer Naht, DPAPI zuerst
 
