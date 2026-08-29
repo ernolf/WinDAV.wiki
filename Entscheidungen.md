@@ -79,6 +79,7 @@ Die Entwicklungssprache ist durchgehend Englisch — Quelltext, Kommentare, Beze
 - [71. Vier Namen für ein Konto: uuid, id, userId, loginId](#71-vier-namen-für-ein-konto-uuid-id-userid-loginid)
 - [72. mount nimmt ein Konto](#72-mount-nimmt-ein-konto)
 - [73. Ein Mount, der bleibt](#73-ein-mount-der-bleibt)
+- [74. Protokollierung: fünf Stufen, vier Bereiche und ein Schalter, der von selbst ausgeht](#74-protokollierung-fünf-stufen-vier-bereiche-und-ein-schalter-der-von-selbst-ausgeht)
 
 ## 1. C# auf .NET 10
 
@@ -1012,3 +1013,35 @@ Seit [72](#72-mount-nimmt-ein-konto) nimmt `mount` ein Konto entgegen und schrei
 Kosten der Umkehr: gering. Es sind vier Felder in einem Zweig, den bis zu dieser Scheibe nichts geschrieben hat, drei Unterverben und eine Regel darüber, wie das erste Wort nach `mount` gelesen wird.
 
 Umgesetzt in [#24](https://github.com/ernolf/WinDAV/pull/24).
+
+## 74. Protokollierung: fünf Stufen, vier Bereiche und ein Schalter, der von selbst ausgeht
+
+Es gibt keine Protokollierung. Keine Zeile davon: kein `ILogger`, kein Protokollierungspaket, keine Datei, die irgendwo geschrieben würde. Was die Befehlszeile ausgibt, geht an einen Menschen, der davorsteht, und [62](#62-ein-fehlschlag-ist-ein-satz-und-eine-zahl) sagt in welcher Form — ein Satz und eine Zahl, einmal. Das ist Ausgabe, keine Aufzeichnung. [24](#24-fehlschläge-werden-an-der-naht-übersetzt-nicht-über-sie-hinweggetragen) hat das Gegenteil nebenbei schon versprochen: die ursprüngliche Ausnahme, heißt es dort, bleibe als `InnerException` für Logs erreichbar. Diese Logs gibt es nicht.
+
+Das hat getragen, solange jeder Mount unter den Augen dessen lief, der ihn gestartet hat. Es trägt nicht mehr, sobald einer ohne diese Augen läuft — der Dienst aus [#44](https://github.com/ernolf/WinDAV/issues/44) — und es scheitert heute schon an der schlichtesten Frage überhaupt: was hat das Programm getan, kurz bevor es schiefging?
+
+**Ein Weg, nicht zwei.** Ein Trace ist kein zweiter Mechanismus neben einem Protokoll, er ist derselbe Weg in seiner lautesten Stellung. Eine Art Datensatz, eine Senke, ein Dateiformat, fünf Stufen: `error` für das, was gescheitert ist und was der Benutzer gemerkt hat, `warn` für das, was weiterging, aber nicht wie gedacht — eine wiederholte Verbindung, ein Server, der ein `Range` übergangen hat —, `info` für die Eckpunkte einer Sitzung, `debug` für die Entscheidungen dazwischen und `trace` für jeden Aufruf und jede Anfrage.
+
+**Vier Bereiche, quer zu den Stufen.** `fs` ist das, was WinFsp von uns will, `http` das, was auf die Leitung geht, `provider` die Naht zwischen beiden und `cli` das, was ein Befehl getan hat, bevor es eines von beiden gab. Die Stufe sagt, wie laut, der Bereich sagt, wo. Beides wird gebraucht, denn die interessante Frage ist fast immer, was `http` getan hat, während `fs` gefragt hat.
+
+**Die drei unteren Stufen laufen immer.** `error`, `warn` und `info` brauchen keinen Schalter und kosten eine Handvoll Zeilen je Sitzung. Genau das ist ihr Sinn: die Frage *was steht im Protokoll* lohnt nur, wenn das Protokoll schon da war, bevor der Ärger anfing. Eine Einrichtung, die erst eingeschaltet werden muss, wird beim zweiten Vorfall eingeschaltet, nie beim ersten.
+
+**Die zwei oberen Stufen werden verlangt, und sie hören von selbst auf.** `debug` und `trace` werden je Bereich benannt und tragen zwei Grenzen: eine Dauer, sechzig Sekunden, wenn nichts anderes gesagt wird, und höchstens eine Stunde, sowie eine Größe von sechzehn Megabyte. Was zuerst erreicht ist, beendet die Aufzeichnung — eine Schlusszeile mit dem Grund und der Zahl der Datensätze, die Datei geschlossen, die Nähte wieder kalt, der Mount läuft weiter. Von allein geht sie nie wieder an. Ein Schalter, den man vergessen kann, ist ein Fehler; dieser vergisst sich selbst.
+
+An der Größengrenze hört sie auf, statt umzulaufen. Die ersten Datensätze sind die, die den Rest erklären, und eine umlaufende Datei wirft genau diese weg.
+
+**Nichts Sensibles wird je geschrieben.** Kennwörter, App-Passwörter, der `Authorization`-Header und alles, was ein Login Flow ausgegeben hat, erscheinen als `***REMOVED SENSITIVE VALUE***` — die Formulierung, die Nextcloud in seinen eigenen Berichten verwendet, damit ein Leser, der einen davon kennt, sofort weiß, was sie bedeutet, und damit die Markierung nie für einen Wert gehalten werden kann. Das ist keine Sorgfalt an jeder Aufrufstelle, sondern ein Test: [60](#60-ein-kennwort-wird-erfragt-nie-übergeben) hält das Geheimnis davon ab, herumgereicht zu werden, und das Protokoll ist die eine Stelle, an der es doch noch auftauchen könnte.
+
+Pfade und Dateinamen werden ausgeschrieben. Ohne sie ist ein Datensatz wertlos — welche Datei gelesen wurde und in welchen Stücken, ist die ganze Frage. Die Datei gehört dem Benutzer, und ob er sie weitergibt, ist seine Sache.
+
+**Die Dateien liegen unter `%LOCALAPPDATA%`.** Die Konfiguration wandert mit dem Benutzer, weil sie ihm gehört: Konten und Mounts. Geheimnisse können gar nicht wandern, sie hängen an der Maschine ([68](#68-zwei-geheimnisspeicher-hinter-einer-naht-dpapi-zuerst)). Protokolle dürfen es nicht: sie beschreiben eine Maschine, und sie wachsen. Der Nextcloud-Desktop-Client legt seine Protokolle unter `%APPDATA%` ab, und auf der Maschine, auf der dies geschrieben wurde, liegen dort 1,3 GB; in einer Domäne mit servergespeicherten Profilen geht das bei jeder Anmeldung übers Netz. Was dieser Client gut macht, wird übernommen: Rotation mit fester Anzahl, und die älteren Stände gepackt.
+
+**Die Naht ist `ILogger<T>`.** Jeder, der C# schreibt, kennt sie, ein Test kann ohne Rahmenwerk seine eigene dazwischenhängen, und eine Senke, die später dazukommt — das Ereignisprotokoll eines Dienstes, eine zweite Datei, eine Pipe —, ändert keine Aufrufstelle. Die Kosten sind vor der Entscheidung nachgesehen worden: auf `net10.0` zieht `Microsoft.Extensions.Logging.Abstractions` genau ein weiteres Paket nach, `Microsoft.Extensions.DependencyInjection.Abstractions`, und das hat selbst keine Abhängigkeiten. Zwei Pakete aus reinen Schnittstellen. Nicht genommen wird der Rest des Stapels: kein Host, kein Container, kein Konfigurationsbinder. Die Senke ist unsere, etwa sechzig Zeilen in `WinDav.Core`.
+
+**Die Konsole behält ihre eigene Aufgabe.** Was ein Befehl dem sagt, der ihn aufruft, ist für diesen Menschen geschrieben ([#29](https://github.com/ernolf/WinDAV/issues/29)) und keine Protokollzeile mit einem Präfix davor. Beide dürfen dasselbe in verschiedenen Worten sagen; das Protokoll darf genau sein, wo die Konsole freundlich ist.
+
+**Später über die Pipe.** Sobald ein Mount als Dienst läuft, muss der Schalter einen Prozess erreichen, der schon läuft. Das ist `windav trace <mount> --for 2m` gegen die Named Pipe aus [#45](https://github.com/ernolf/WinDAV/issues/45), und es wird mit Absicht jetzt nicht gebaut: die Pipe gibt es noch nicht, und ein von Hand gestarteter Mount lässt sich mit einem Schalter erneut starten.
+
+Kosten der Umkehr: mittel, und sie wachsen. Die Naht selbst ist billig wieder herauszunehmen, solange es wenige Aufrufstellen gibt, und jede Stufe und jeder Bereich, die später dazukommen, sind eine Stelle mehr, die man anfassen müsste. Teuer umzukehren wäre das Format der Datei, sobald jemand ein Skript geschrieben hat, das es liest.
+
+Noch nicht umgesetzt, verzeichnet in [#49](https://github.com/ernolf/WinDAV/issues/49).

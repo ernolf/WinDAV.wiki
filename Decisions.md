@@ -79,6 +79,7 @@ The project language is English throughout — source, comments, identifiers, co
 - [71. Four names for an account: uuid, id, userId, loginId](#71-four-names-for-an-account-uuid-id-userid-loginid)
 - [72. mount takes an account](#72-mount-takes-an-account)
 - [73. A mount that stays](#73-a-mount-that-stays)
+- [74. Logging: five levels, four areas, and a switch that turns itself off](#74-logging-five-levels-four-areas-and-a-switch-that-turns-itself-off)
 
 ## 1. C# on .NET 10
 
@@ -1013,3 +1014,35 @@ Since [72](#72-mount-takes-an-account) `mount` takes an account and writes nothi
 Cost of reversal: low. It is four fields in a branch nothing wrote until this slice, three sub-verbs, and one rule about how the first word after `mount` is read.
 
 Built in [#24](https://github.com/ernolf/WinDAV/pull/24).
+
+## 74. Logging: five levels, four areas, and a switch that turns itself off
+
+There is no logging. Not a line of it: no `ILogger`, no logging package, no file written anywhere. What the command line prints goes to a person standing in front of it, and [62](#62-a-failure-is-a-sentence-and-a-number) says in what form — a sentence and a number, once. That is output, not a record. [24](#24-failures-are-translated-at-the-seam-not-carried-across-it) already promised the opposite in passing: the original exception, it says, stays reachable as `InnerException` for logs. Those logs do not exist.
+
+It held as long as every mount ran under the eye of whoever started it. It stops holding the moment one runs without that eye — the service in [#44](https://github.com/ernolf/WinDAV/issues/44) — and it fails today at the plainest question there is: what did the program do just before it went wrong?
+
+**One path, not two.** A trace is not a second mechanism beside a log, it is the same path at its loudest. One kind of record, one sink, one file format, five levels: `error` for what failed and the user noticed, `warn` for what carried on but not as intended — a connection retried, a server that ignored a `Range` — `info` for the landmarks of a session, `debug` for the decisions in between, and `trace` for every call and every request.
+
+**Four areas, across the levels.** `fs` is what WinFsp asks of us, `http` is what goes out on the wire, `provider` is the seam between the two, and `cli` is what a command did before either existed. The level says how loud, the area says where. Both are needed, because the interesting question is almost always what `http` did while `fs` was asking.
+
+**The three lower levels are always on.** `error`, `warn` and `info` need no switch and cost a handful of lines per session. That is the whole point of them: the question *what does the log say* is only worth asking when the log was already there before the trouble started. A facility that has to be switched on first gets switched on after the second occurrence, never the first.
+
+**The two upper levels are asked for, and they stop by themselves.** `debug` and `trace` are named per area and carry two limits: a duration, sixty seconds unless another is given and at most one hour, and a size of sixteen megabytes. Whichever is reached first ends the recording — a closing line naming the reason and the number of records, the file closed, the seams cold again, the mount running on. It never starts again on its own. A switch that can be forgotten is a defect; this one forgets itself.
+
+At the size limit it stops rather than rolls over. The first records are the ones that explain the rest, and a rolling file throws exactly those away.
+
+**Nothing sensitive is ever written.** Passwords, app passwords, the `Authorization` header and whatever a login flow issued appear as `***REMOVED SENSITIVE VALUE***` — the wording Nextcloud uses in its own reports, so that a reader who has seen one knows at a glance what it means, and so that the marker can never be mistaken for a value. This is not care taken at each call site but a test: [60](#60-a-password-is-asked-for-never-passed-in) keeps the secret from being handed around, and the log is the one place it could still surface.
+
+Paths and file names are written out. Without them a record is worthless — which file was read, and in what pieces, is the whole question. The file belongs to the user, and whether it is passed on is the user's to decide.
+
+**The files live under `%LOCALAPPDATA%`.** The configuration roams with the user because it is the user's: accounts and mounts. Secrets cannot roam at all, they are bound to the machine ([68](#68-two-secret-stores-behind-one-seam-dpapi-first)). Logs must not: they describe one machine and they grow. The Nextcloud desktop client keeps its logs in `%APPDATA%`, and on the machine this was written on that directory holds 1.3 GB; in a domain with roaming profiles it crosses the network at every sign-in. What that client does well is taken over: rotation with a fixed count, and the older files compressed.
+
+**The seam is `ILogger<T>`.** Everyone who writes C# knows it, a test can put its own in the way without a framework, and a sink added later — the event log of a service, a second file, a pipe — changes no call site. The cost was measured before it was decided: on `net10.0` `Microsoft.Extensions.Logging.Abstractions` pulls in exactly one further package, `Microsoft.Extensions.DependencyInjection.Abstractions`, which has no dependencies of its own. Two packages of pure interfaces. What is not taken is the rest of the stack: no host, no container, no configuration binder. The sink is ours, some sixty lines in `WinDav.Core`.
+
+**The console keeps its own job.** What a command says to the person running it is written for that person ([#29](https://github.com/ernolf/WinDAV/issues/29)) and is not a log line with a prefix. The two are allowed to say the same thing in different words; the log may be exact where the console is kind.
+
+**Later, over the pipe.** Once a mount runs as a service, the switch has to reach a process that is already running. That is `windav trace <mount> --for 2m` against the named pipe of [#45](https://github.com/ernolf/WinDAV/issues/45), and it is deliberately not built now: the pipe does not exist yet, and a mount started by hand can be started again with a flag.
+
+Cost of reversal: moderate, and it grows. The seam itself is cheap to pull out again while there are few call sites, and every level and area added later is one more place that would have to be touched. What would be expensive to reverse is the format of the file, once anyone has written a script that reads it.
+
+Not built yet, tracked in [#49](https://github.com/ernolf/WinDAV/issues/49).
