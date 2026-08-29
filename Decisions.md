@@ -202,7 +202,7 @@ The mount is provided by WinFsp through its official .NET bindings. The alternat
 
 WinFsp is GPLv3, so the licence choice in [12](#12-gpl-30-or-later-reuse-dco) and this one are one decision, not two.
 
-Settled by the spike: the binding is referenced as a NuGet package, which is decision [56](#56-winfsp-is-referenced-as-a-nuget-binding-the-driver-is-a-minimum-requirement). WinFsp 2.2B4 is installed on the development machine, and the binding pinned at 2.1.25156 talks to it. An empty file system took a drive letter from an ordinary console, `elevated no`, both as a local disk and, with a prefix set, as a network drive. Mounting costs no administrator rights; the installer needs them once.
+Settled by the spike — a throwaway program outside the repository, written before the first line of `WinDav.Fs`, that mounts a file system with nothing in it and holds it until Ctrl+C. Its purpose was to answer the questions that shape the build before code exists that would have to be thrown away again. The binding is referenced as a NuGet package, which is decision [56](#56-winfsp-is-referenced-as-a-nuget-binding-the-driver-is-a-minimum-requirement). WinFsp 2.2B4 is installed on the development machine, and the binding pinned at 2.1.25156 talks to it. An empty file system took a drive letter from an ordinary console, `elevated no`, both as a local disk and, with a prefix set, as a network drive. Mounting costs no administrator rights; the installer needs them once.
 
 Cost of reversal: `WinDav.Fs` is the only project that would change, which is why it is its own project.
 
@@ -212,7 +212,7 @@ Built in [#16](https://github.com/ernolf/WinDAV/pull/16).
 
 Tests are xunit.v3, and they run on Microsoft.Testing.Platform, not VSTest. The `test.runner` key in `global.json` selects the runner repository-wide. This is not a preference: the .NET 10 SDK refuses to run a Microsoft.Testing.Platform project through the VSTest target at all.
 
-The consequence is that the VSTest-era companions are absent — no `Microsoft.NET.Test.Sdk`, no `xunit.runner.visualstudio`, no `coverlet.collector`. A test project is its own executable, and coverage comes from `Microsoft.Testing.Extensions.CodeCoverage`. The invocation changes too: `dotnet test --solution WinDAV.slnx`, not `dotnet test WinDAV.slnx`. In Visual Studio, the Test Explorer needs *Tools ▸ Options ▸ Test ▸ Enable Microsoft Testing Platform support*.
+The consequence is that the VSTest-era companions are absent — no `Microsoft.NET.Test.Sdk`, no `xunit.runner.visualstudio`, no `coverlet.collector`. A test project is its own executable, and coverage comes from `Microsoft.Testing.Extensions.CodeCoverage`. The invocation changes too: `dotnet test --solution WinDAV.slnx`, not `dotnet test WinDAV.slnx`. In Visual Studio, the Test Explorer needs *Tools ▸ Options ▸ Test ▸ Enable Microsoft Testing Platform support* — Visual Studio 2026 (18.9.1) finds the tests without it, so that line holds for older versions.
 
 A run with no tests exits 8 rather than 0. That is left as is: it means the test gate cannot pass by being empty.
 
@@ -700,7 +700,7 @@ Built in [#16](https://github.com/ernolf/WinDAV/pull/16).
 
 ## 57. A mount is a network drive but can appear as a local disk
 
-`FileSystemHost.Prefix` decides what Windows files a mount as. Set, the drive appears under "Network locations" and counts as a network drive; empty, it appears under "Devices and drives" and counts as a local disk. Both were seen in the spike, both cost one line.
+`FileSystemHost.Prefix` decides what Windows files a mount as. Set, the drive appears under "Network locations" and counts as a network drive; empty, it appears under "Devices and drives" and counts as a local disk. Both were seen in the spike ([13](#13-winfsp-as-the-file-system-host)), both cost one line.
 
 The default is the network drive, because it is the truth about the thing: the data sits on a server, and programs that lock or buffer differently over a network should be able to do so. On top of that comes the UNC path `\server\share`, reachable without a drive letter.
 
@@ -731,7 +731,7 @@ The way there is fully developed in NcDavTray and is taken from there rather tha
 
 Neither is written once; both are **watched and re-applied**: NcDavTray checks periodically whether the name and the icon still stand and writes them again if not. This idempotence is part of the procedure, not an addition. The templates are [`Set-MP2LabelExactExact.ps1`](https://github.com/ernolf/NcDavTray/blob/main/modules/Set-MP2LabelExactExact.ps1), [`Set-DriveIconHKCU.ps1`](https://github.com/ernolf/NcDavTray/blob/main/modules/Set-DriveIconHKCU.ps1), [`Get-MP2KeyNames.ps1`](https://github.com/ernolf/NcDavTray/blob/main/modules/Get-MP2KeyNames.ps1), [`Test-MP2LabelApplied.ps1`](https://github.com/ernolf/NcDavTray/blob/main/modules/Test-MP2LabelApplied.ps1), [`Test-DriveIconApplied.ps1`](https://github.com/ernolf/NcDavTray/blob/main/modules/Test-DriveIconApplied.ps1) and [`Ensure-BrandingTick.ps1`](https://github.com/ernolf/NcDavTray/blob/main/modules/Ensure-BrandingTick.ps1) in NcDavTray.
 
-Measured against the spike and confirmed. For a WinFsp mount with the prefix `\windav-spike\empty`, Explorer creates the key `##windav-spike#empty` by itself, which is exactly the form NcDavTray builds for mini-redirector mounts. It fills it with `_LabelFromDesktopINI`; a `_LabelFromReg` written beside it wins. `empty (\windav-spike) (X:)` became `Nextcloud global-social (X:)`, and `DefaultIcon` under `Drives\X` replaced the drive icon with the server favicon. Each value removed on its own, and each display fell back to its initial state. The mechanics from NcDavTray therefore transfer unchanged, and the prefix alone already yields a usable name without any action.
+Measured against the spike ([13](#13-winfsp-as-the-file-system-host)) and confirmed. For a WinFsp mount with the prefix `\windav-spike\empty`, Explorer creates the key `##windav-spike#empty` by itself, which is exactly the form NcDavTray builds for mini-redirector mounts. It fills it with `_LabelFromDesktopINI`; a `_LabelFromReg` written beside it wins. `empty (\windav-spike) (X:)` became `Nextcloud <server> (X:)`, and `DefaultIcon` under `Drives\X` replaced the drive icon with the server favicon. Each value removed on its own, and each display fell back to its initial state. The mechanics from NcDavTray therefore transfer unchanged, and the prefix alone already yields a usable name without any action.
 
 Also measured: Explorer caches the two views separately. The name took effect first in the list, the icon first in the navigation tree, and on removal the other way round. That is not a fault in the procedure but exactly the reason for the periodic re-applying described above.
 
@@ -819,7 +819,7 @@ Decision [58](#58-the-name-and-the-icon-of-a-mount-belong-to-the-user) fixes wha
 
 `Drives\<X>` is the other case: the key hangs off the drive letter, and that outlives the mount. What another program has hung on it is not ours. What goes there is the `DefaultIcon` subkey, and the letter itself only if nothing is left in it afterwards — which means it was ours alone. An empty key nobody reads any more is litter, and litter is not left lying.
 
-**One key name, not three.** In NcDavTray the mount hangs off the Windows redirector, which is why it additionally checks the form with `DavWWWRoot` and a sibling form with a trailing `#`. With WinFsp, Explorer forms the name from the UNC prefix we set ourselves; the spike measured exactly `##windav-spike#empty` and nothing else. We also always write ourselves and only read back what we wrote — searching over several forms has no subject here. Should a second form ever appear, it is three lines.
+**One key name, not three.** In NcDavTray the mount hangs off the Windows redirector, which is why it additionally checks the form with `DavWWWRoot` and a sibling form with a trailing `#`. With WinFsp, Explorer forms the name from the UNC prefix we set ourselves; the spike ([13](#13-winfsp-as-the-file-system-host)) measured exactly `##windav-spike#empty` and nothing else. We also always write ourselves and only read back what we wrote — searching over several forms has no subject here. Should a second form ever appear, it is three lines.
 
 **Read first, then write.** `Ensure` checks before it writes, and tells the shell something only when something was actually written. The writing itself would be cheap; a `SHChangeNotify` every five seconds would not.
 
@@ -837,17 +837,17 @@ The counterparts in NcDavTray are [`Apply-WebDavBranding`](https://github.com/er
 
 ## 66. A store that feels like a sync client without being one
 
-`SCOPE.md` §4 says "no sync client", and that stands. What was missing beside it is the promise that makes a mounted drive usable in the first place: that browsing does not wait and that a large file does not cross the wire twice. Neither is synchronising, both are caching — it only looked like synchronising because the Windows WebClient does it so badly that one takes it for impossible.
+[Scope](https://github.com/ernolf/WinDAV/wiki/Scope#5-what-windav-is-not) says "no sync client", and that stands. What was missing beside it is the promise that makes a mounted drive usable in the first place: that browsing does not wait and that a large file does not cross the wire twice. Neither is synchronising, both are caching — it only looked like synchronising because the Windows WebClient does it so badly that one takes it for impossible.
 
 **The line that separates it from a sync client: nothing survives a restart.** No store, no copy, no state. So there is nothing that can diverge, and therefore nothing to reconcile: no conflict folder, no second truth, no question of "which version counts". What lies on the disk is a by-product of the running mount and is cleared away with it — decision [61](#61-a-mount-lives-as-long-as-the-command-that-holds-it) holds for what it caches as well.
 
 **Three parts, and they are not the same thing.**
 
-**The metadata store** is what makes a drive fast. On mounting, a walk starts in the background, `PROPFIND` with `Depth: 1`, breadth-first, gathering what is there at all. After that `notify_push` keeps it current. A folder already walked is answered from the store without asking the server. Fetching a whole account in one go would be simpler and does not work: most servers refuse `Depth: infinity`. How far the walk runs ahead and what it costs on a large account is to be measured before it is promised, see `SCOPE.md` §11 no. 9.
+**The metadata store** is what makes a drive fast. On mounting, a walk starts in the background, `PROPFIND` with `Depth: 1`, breadth-first, gathering what is there at all. After that `notify_push` keeps it current. A folder already walked is answered from the store without asking the server. Fetching a whole account in one go would be simpler and does not work: most servers refuse `Depth: infinity`. How far the walk runs ahead and what it costs on a large account is to be measured before it is promised.
 
 **The content cache** is what makes a large file bearable. What has been read once stays there as long as the mount lives. The occasion is observed, not invented: the WebClient throws its copy away so early that a video paused and resumed is fetched in full again. On small files nobody notices; at four gigabytes it is the difference between usable and unusable. The user should see nothing of it except that the second time it is there at once.
 
-**Pinning** is the same thing, only brought forward: "keep available locally" on a folder or a file fetches it now instead of on first access and protects it from being given up again by the store. Through the CLI and later the interface in any case. Whether also through Explorer's context menu depends on what a shell extension costs on Windows 11 today; that stands as an open question in `SCOPE.md` §10 and is not promised beforehand.
+**Pinning** is the same thing, only brought forward: "keep available locally" on a folder or a file fetches it now instead of on first access and protects it from being given up again by the store. Through the CLI and later the interface in any case. Whether also through Explorer's context menu depends on what a shell extension costs on Windows 11 today; that is an open question and is not promised beforehand.
 
 **Where it lives.** Under `%LOCALAPPDATA%`, not with the configuration. A roaming profile does not carry a file store across the network, and since none of it is meant to survive a restart, a leftover directory is the remains of a crash and is cleared away on the next start.
 
@@ -859,15 +859,15 @@ Not built yet. The directory prefetch is tracked in [#27](https://github.com/ern
 
 ## 67. One interface, and in the same product
 
-`SCOPE.md` §4 said the interface was NcDavTray 3 and would come alongside. That turns around: it comes as part of WinDAV.
+Up to this point the interface was planned as NcDavTray 3, coming alongside. That turns around: it comes as part of WinDAV.
 
 **The reason is what a user has to install.** Today it is two things, WinFsp and WinDAV, and that is already one more than one likes to explain. A third program that exists only to operate the second is not worth one. Whoever has installed WinDAV should have everything.
 
-**It costs nothing in substance.** The experience from NcDavTray has long been in the project — drive letters, labelling, icon, the limit of two mounts per host, dealing with the shell. What is decided is only where the operating surface lives, not what it can do. Still no PowerShell code carries over from NcDavTray (§4).
+**It costs nothing in substance.** The experience from NcDavTray has long been in the project — drive letters, labelling, icon, the limit of two mounts per host, dealing with the shell. What is decided is only where the operating surface lives, not what it can do. Still no PowerShell code carries over from NcDavTray, see [Scope](https://github.com/ernolf/WinDAV/wiki/Scope#5-what-windav-is-not).
 
-**Deselectable in the installer.** Whoever puts the CLI under their own scripts, on a server or in a session without a desktop, should be able to leave the interface part out. That is the point at which it shows whether the CLI really is the contract §6.5 takes it for: what the interface can do, the CLI must be able to do too, or the deselection is a trap.
+**Deselectable in the installer.** Whoever puts the CLI under their own scripts, on a server or in a session without a desktop, should be able to leave the interface part out. That is the point at which it shows whether the CLI really is the contract it is meant to be: what the interface can do, the CLI must be able to do too, or the deselection is a trap.
 
-Open and expressly not decided here: whether the interface uses the core directly or talks to a running service over the named pipe from §6.5. That hangs on the question "service or user agent", open in §10 since day one, and it is decided together with it, not before.
+Open and expressly not decided here: whether the interface uses the core directly or talks to a running service over the named pipe from [#45](https://github.com/ernolf/WinDAV/issues/45). That hangs on the question "service or user agent" ([#44](https://github.com/ernolf/WinDAV/issues/44)), open since day one, and it is decided together with it, not before.
 
 Cost of reversal: low and purely external. Both are separate executables over the same core; whether they come from one installer or two changes not a line in them.
 
@@ -881,7 +881,7 @@ Not built yet, and tracked by no issue.
 
 **The real reason for the order is testability.** The DPAPI store is a directory with one file per secret. It takes its path in the constructor, so in a test it runs against a throwaway directory without leaving anything in the developer's profile and without an aborted test run leaving remains in a system-wide store. The credential manager cannot do that: it is a process-wide visible service with a flat namespace, and a test against it writes into exactly the store the signed-in user's real secrets live in. That is worth the second step, not the first.
 
-**The secret lives apart from the configuration, under `%LOCALAPPDATA%`.** So `%LOCALAPPDATA%\windav\secrets\<ref>.bin`, while `config.json` stays under `%APPDATA%\windav\` (the configuration decision in §10 of `SCOPE.md`). The reason is the domain case: DPAPI encrypts against a master key that lives in `%APPDATA%\Microsoft\Protect\<SID>` and roams only with a roaming profile. A DPAPI blob that roams beside the configuration and cannot be opened on the target machine is a file that looks as if it were there. Whoever really needs roaming secrets gets them through the credential manager with `CRED_PERSIST_ENTERPRISE`, and that is exactly the case the second store exists for. The folder under `%LOCALAPPDATA%` is needed anyway, because the content cache from [66](#66-a-store-that-feels-like-a-sync-client-without-being-one) belongs there; so no second root appears that would not exist regardless.
+**The secret lives apart from the configuration, under `%LOCALAPPDATA%`.** So `%LOCALAPPDATA%\windav\secrets\<ref>.bin`, while `config.json` stays under `%APPDATA%\windav\`. The reason is the domain case: DPAPI encrypts against a master key that lives in `%APPDATA%\Microsoft\Protect\<SID>` and roams only with a roaming profile. A DPAPI blob that roams beside the configuration and cannot be opened on the target machine is a file that looks as if it were there. Whoever really needs roaming secrets gets them through the credential manager with `CRED_PERSIST_ENTERPRISE`, and that is exactly the case the second store exists for. The folder under `%LOCALAPPDATA%` is needed anyway, because the content cache from [66](#66-a-store-that-feels-like-a-sync-client-without-being-one) belongs there; so no second root appears that would not exist regardless.
 
 **What follows from it is said out loud rather than concealed.** On a second machine with a roaming profile the account is there and the secret is not. Then `AccountConnector` says the sentence already written for it: the account refers to a credential that is not in the store. That is an instruction — sign the account in again or switch to the other store — and not a malfunction one has to guess at.
 
@@ -897,7 +897,7 @@ Built in [#22](https://github.com/ernolf/WinDAV/pull/22).
 
 `account remove` deletes the app password on the server too, not only in the local store. The call is `DELETE ocs/v2.php/core/apppassword`, authenticated with exactly that password; `OcsClient.DeleteAppPasswordAsync` has been in the tree since the OCS slice and was unused until here.
 
-**The reason lies in the nature of the secret.** An app password issued through login flow v2 is created by this program, delivered exactly once, and usable nowhere else, because it cannot be made visible again. Left standing, the user accumulates entries under "Devices & sessions" that mean nothing any more and that they can only clear away by hand, one at a time. NcDavTray tidies up at this point, and this project's spike did so as well, offering to tidy up on exit.
+**The reason lies in the nature of the secret.** An app password issued through login flow v2 is created by this program, delivered exactly once, and usable nowhere else, because it cannot be made visible again. Left standing, the user accumulates entries under "Devices & sessions" that mean nothing any more and that they can only clear away by hand, one at a time. NcDavTray tidies up at this point, and this project's spike ([13](#13-winfsp-as-the-file-system-host)) did so as well, offering to tidy up on exit.
 
 **Only what was issued here is handed back.** `IssuedHere` on the account is what says so. A password the user typed in themselves with `--user` belongs to them: they created it in the web interface, they may have entered it in a second program, and revoking it unasked would take away something this program did not make. The field's name deliberately avoids the words for credentials, because the test that searches the configuration for them is a protection and not a formality.
 
