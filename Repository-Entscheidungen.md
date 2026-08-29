@@ -19,6 +19,8 @@ Dieses Dokument ist die deutsche Fassung; maßgeblich ist `Repository-Decisions`
 - [R9. Branch-Schutz und PR-Pflicht](#r9-branch-schutz-und-pr-pflicht)
 - [R10. Squash und Merge-Commit, niemals Rebase](#r10-squash-und-merge-commit-niemals-rebase)
 - [R11. ncmake pflegt die Workflows](#r11-ncmake-pflegt-die-workflows)
+- [R12. Kein öffentlicher Text zitiert ein privates Dokument](#r12-kein-öffentlicher-text-zitiert-ein-privates-dokument)
+- [R13. Eine Liste offener Punkte ist ein Wartezimmer, kein Zuhause](#r13-eine-liste-offener-punkte-ist-ein-wartezimmer-kein-zuhause)
 
 ## R1. Öffentlich ab dem ersten Commit
 
@@ -196,3 +198,25 @@ Jetzt unverwaltet: `ci.yml` und `codeql.yml`.
 Kosten der Umkehr: die vier Workflows müssten wieder von Hand gepflegt werden, samt ihrer Action-Digests.
 
 Eingebaut in [#2](https://github.com/ernolf/WinDAV/pull/2): das achtzehnzeilige Bootstrap-`Makefile`, das das gemeinsame Makefile holt, die vier Workflows mit Sperre und `.license`, beide Lizenztexte und drei `.gitignore`-Einträge.
+
+## R12. Kein öffentlicher Text zitiert ein privates Dokument
+
+Ein Issue, ein Pull Request, eine Commit-Nachricht, eine Wiki-Seite und der Quelltext stehen für einen Leser, der das Repository und das Wiki hat und sonst nichts. Die Arbeitsdokumente dieses Projekts liegen auf einer Maschine; ein Verweis auf sie ist ein Verweis ins Dunkle.
+
+Nachlässigkeit war es nicht. Das private Zielsetzungsdokument war lange das Hauptdokument, bevor es eine öffentliche Seite gab, also lag es nahe, daraus zu zitieren — und als das Wiki entstand, hatten sechzehn Stellen das geerbt: acht Issue-Rümpfe und acht Stellen in [Entscheidungen](https://github.com/ernolf/WinDAV/wiki/Entscheidungen). Vier davon lauteten `§4`, `§6.5`, `§10`, und das ist schlimmer als ein toter Verweis: es sieht aus wie ein Zeiger auf einen Abschnitt derselben Seite.
+
+Wo eine Begründung gebraucht wird, tritt ein Link ins Wiki an ihre Stelle. Wo die Begründung nicht veröffentlicht ist, muss der Satz ohne sie tragen — oder der Abschnitt wird veröffentlicht.
+
+Kosten der Umkehr: keine, die der Rede wert wäre. Die Regel kostet einen Link, wo vorher ein Dateiname stand.
+
+Aufgeräumt am 29. August 2026: die acht Issues, die es trugen, von Hand, das Wiki in einem Commit.
+
+## R13. Eine Liste offener Punkte ist ein Wartezimmer, kein Zuhause
+
+Kleinigkeiten, die nebenbei auffallen, sammeln sich in einer Liste, die bei den Arbeitsnotizen liegt, außerhalb des Repositoriums. Sie war auf zwölf Einträge angewachsen, bevor jemand sie als Ganzes angesehen hat, und genau dazu lädt sie ein: eine Liste, die nur wächst, ist keine Liste, sondern ein Berg.
+
+Ein Eintrag verlässt sie in derselben Runde, in der er hineingeschrieben wird, auf genau einem von drei Wegen: sofort erledigt, oder er wird ein Issue, oder er wird ausdrücklich gestrichen und der Grund festgehalten. Was klein genug ist, um liegen zu bleiben, ist klein genug, um entweder gleich gemacht oder weggeworfen zu werden. Die zwölf sind diesen Weg gegangen — neun erledigt, drei gestrichen — und die Liste ist leer.
+
+Kosten der Umkehr: keine. Die Regel fallen zu lassen heißt, den Berg zurückzuholen.
+
+Angewandt am 29. August 2026, zusammen mit [R12](#r12-kein-öffentlicher-text-zitiert-ein-privates-dokument).

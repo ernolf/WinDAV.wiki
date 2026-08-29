@@ -17,6 +17,8 @@ The decisions about the thing that ships — the target framework, the test runn
 - [R9. Branch protection and the pull request requirement](#r9-branch-protection-and-the-pull-request-requirement)
 - [R10. Squash and merge commit, never rebase](#r10-squash-and-merge-commit-never-rebase)
 - [R11. ncmake maintains the workflows](#r11-ncmake-maintains-the-workflows)
+- [R12. No public text cites a private document](#r12-no-public-text-cites-a-private-document)
+- [R13. A list of open points is a waiting room, not a home](#r13-a-list-of-open-points-is-a-waiting-room-not-a-home)
 
 ## R1. Public from the first commit
 
@@ -194,3 +196,25 @@ Unmanaged now: `ci.yml` and `codeql.yml`.
 Cost of reversal: the four workflows would have to be maintained by hand again, including their action digests.
 
 Built in [#2](https://github.com/ernolf/WinDAV/pull/2), the eighteen-line bootstrap `Makefile` that fetches the shared makefile, the four workflows with lock and `.license`, both licence texts and three `.gitignore` entries.
+
+## R12. No public text cites a private document
+
+An issue, a pull request, a commit message, a wiki page and the source all stand for a reader who has the repository and the wiki and nothing else. The working documents of this project live on one machine; a reference to them is a reference into the dark.
+
+It was not carelessness that put them there. The private scope document was the main document long before there was a public side, so citing it was the obvious thing to do — and by the time the wiki existed, sixteen places had inherited it: eight issue bodies and eight passages in [Decisions](https://github.com/ernolf/WinDAV/wiki/Decisions). Four of those read `§4`, `§6.5`, `§10`, which is worse than a dead reference: it looks like a pointer to a section of the same page.
+
+Where a reason is needed, a link into the wiki takes its place. Where the reason is not published, the sentence has to carry itself — or the section gets published.
+
+Cost of reversal: none worth naming. The rule costs a link where a file name used to stand.
+
+Cleaned up on 29 August 2026: the eight issues that carried it by hand, the wiki in one commit.
+
+## R13. A list of open points is a waiting room, not a home
+
+Small things noticed in passing are collected in a list that lives with the working notes, outside the repository. It had grown to twelve entries before anyone looked at it as a whole, and that is the failure it invites: a list that only grows is not a list, it is a heap.
+
+An entry leaves it in the same round in which it is written, one of three ways: it is done at once, or it becomes an issue, or it is struck expressly and the reason is recorded. Anything small enough to lie around is small enough to be either done or thrown away. The twelve went that way — nine done, three struck — and the list is empty.
+
+Cost of reversal: none. Dropping the rule brings the heap back.
+
+Applied on 29 August 2026, together with [R12](#r12-no-public-text-cites-a-private-document).
