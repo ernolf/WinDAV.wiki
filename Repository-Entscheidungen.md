@@ -21,6 +21,9 @@ Dieses Dokument ist die deutsche Fassung; maßgeblich ist `Repository-Decisions`
 - [R11. ncmake pflegt die Workflows](#r11-ncmake-pflegt-die-workflows)
 - [R12. Kein öffentlicher Text zitiert ein privates Dokument](#r12-kein-öffentlicher-text-zitiert-ein-privates-dokument)
 - [R13. Eine Liste offener Punkte ist ein Wartezimmer, kein Zuhause](#r13-eine-liste-offener-punkte-ist-ein-wartezimmer-kein-zuhause)
+- [R14. Abhängigkeits-Updates kommen als ein Pull Request je Ökosystem](#r14-abhängigkeits-updates-kommen-als-ein-pull-request-je-ökosystem)
+- [R15. Die WinFsp-Bindung wird von Hand angehoben, nicht von Dependabot](#r15-die-winfsp-bindung-wird-von-hand-angehoben-nicht-von-dependabot)
+- [R16. Ein NuGet-Update ist erst fertig, wenn die Lockfiles es sind](#r16-ein-nuget-update-ist-erst-fertig-wenn-die-lockfiles-es-sind)
 
 ## R1. Öffentlich ab dem ersten Commit
 
@@ -220,3 +223,58 @@ Ein Eintrag verlässt sie in derselben Runde, in der er hineingeschrieben wird, 
 Kosten der Umkehr: keine. Die Regel fallen zu lassen heißt, den Berg zurückzuholen.
 
 Angewandt am 29. August 2026, zusammen mit [R12](#r12-kein-öffentlicher-text-zitiert-ein-privates-dokument).
+
+## R14. Abhängigkeits-Updates kommen als ein Pull Request je Ökosystem
+
+Dependabot hat am 30. August 2026 sechs Pull Requests aufgemacht, einen je Abhängigkeit. Zwei davon, [#54](https://github.com/ernolf/WinDAV/pull/54) und [#55](https://github.com/ernolf/WinDAV/pull/55), heben `github/codeql-action/analyze` und `github/codeql-action/init` von `4.37.8` auf `4.37.9`. Das sind zwei Hälften einer Änderung: der Workflow ruft beide auf, und CodeQL verweigert den Lauf, wenn die Hälften auseinanderfallen.
+
+```
+##[error]Loaded a configuration file for version '4.37.8', but running version '4.37.9'
+```
+
+Jeder der beiden reißt damit seinen eigenen Pflicht-Check, und es gibt keine Reihenfolge, in der einer von beiden zuerst gehen könnte. Ein Pull Request je Abhängigkeit ist hier nicht bloß laut, er kann von Bauart her nicht mergebar sein.
+
+Beide Ökosysteme sind stattdessen gruppiert: jedes NuGet-Update einer Runde kommt als ein Pull Request, jedes Actions-Update einer Runde als ein zweiter.
+
+Kosten der Umkehr: acht Zeilen aus `.github/dependabot.yml`. Der Preis der Gruppe ist der gewöhnliche — sie wird als Ganzes geprüft und gemergt, und ein Mitglied, das nicht kann, hält die übrigen auf.
+
+Angewandt am 30. August 2026.
+
+## R15. Die WinFsp-Bindung wird von Hand angehoben, nicht von Dependabot
+
+`winfsp.net` ist mit Absicht niedrig gepinnt. Die Version der Bindung ist die Mindestversion des Treibers, den ein Benutzer installieren muss: `CheckVersion()` in `Api` wirft, wenn der Minor des Treibers älter ist als der der Bindung, eine `2.2`-Bindung läuft also nicht gegen einen `2.1`-Treiber ([56](https://github.com/ernolf/WinDAV/wiki/Entscheidungen#56-winfsp-wird-als-nuget-bindung-eingebunden-der-treiber-ist-eine-mindestanforderung)). Das Paket anzuheben hebt die Systemanforderung für jeden Benutzer und verpflichtet den Installer, die passende MSI mitzuliefern. Das ist eine Release-Entscheidung. Sie gehört nicht in einen Pull Request mit dem Titel `chore: Bump winfsp.net`, und ein grüner Haken beantwortet sie nicht.
+
+[#59](https://github.com/ernolf/WinDAV/pull/59) war dieser Pull Request. Das Paket ist stattdessen vom Update-Lauf ausgenommen. Wann WinDAV einen neueren Treiber verlangt, wird dort entschieden, wo Entscheidung 56 es entscheidet: vor einer virtuellen Maschine, die zeigt, dass die genannte Mindestversion wirklich trägt.
+
+Die Ausnahme gilt auch für Sicherheits-Updates, und das ist der Teil, der etwas kostet: es meldet niemand mehr, wenn die Bindung einen Fix bekommt. WinFsp-Releases werden von Hand verfolgt — der Treiber wird ohnehin von Hand installiert, einen automatischen Weg gab es hier nie.
+
+Kosten der Umkehr: zwei Zeilen.
+
+Angewandt am 30. August 2026.
+
+## R16. Ein NuGet-Update ist erst fertig, wenn die Lockfiles es sind
+
+Jedes Projekt führt eine `packages.lock.json`, und CI stellt mit `--locked-mode` wieder her. Eine Version, die sich ohne ihr Lockfile bewegt, ist damit ein gescheiterter Build und keine Überraschung drei Wochen später. Zusammen mit zentraler Paketverwaltung und `CentralPackageTransitivePinningEnabled` steht dadurch ein Eintrag im Lockfile jedes Projekts, das ein Paket über eine `ProjectReference` erbt, markiert als `CentralTransitive`.
+
+Diese Einträge schreibt Dependabot nicht. In [#58](https://github.com/ernolf/WinDAV/pull/58) hat es `Directory.Packages.props` und `src/WinDav.Core/packages.lock.json` angehoben und die Projekte, die das Paket erben, stehen gelassen:
+
+```
+error NU1004: Mistmatch between the requestedVersion of a lock file dependency marked as
+CentralTransitive and the the version specified in the central package management file.
+Lock file version [10.0.10, ), central package management version [10.0.11, ).
+```
+
+Einen solchen Pull Request anzunehmen hat deshalb einen zweiten Schritt: `dotnet restore WinDAV.slnx --force-evaluate` auf seinem Branch, und die Lockfiles, die das neu schreibt, kommen als ein Commit obendrauf. Bis dieser Commit da ist, lässt sich der Pull Request nicht mergen, und genau dafür ist das Lockfile da.
+
+Das Zweite, was festgehalten gehört: diese Pull Requests schließen sich selbst, was wie ein Rückzug aussieht und keiner ist. Ein Lauf, der auf einen Merge nach `main` folgt, sucht die Version des Pakets in der `.csproj` — wo unter zentraler Paketverwaltung gar keine Version steht — und schließt seinen eigenen Pull Request:
+
+```
+INFO No updatable version found for winfsp.net in /src/WinDav.Fs/WinDav.Fs.csproj.
+POST /update_jobs/1545615078/close_pull_request
+```
+
+mit dem Kommentar *Looks like winfsp.net is no longer updatable, so this is no longer needed*. [#57](https://github.com/ernolf/WinDAV/pull/57) und [#59](https://github.com/ernolf/WinDAV/pull/59) sind am 30. August 2026 diesen Weg gegangen, Minuten nach einem Merge, der mit keinem von beiden zu tun hatte, und keiner von beiden hatte auf `main` irgendetwas geändert. Ein NuGet-Pull-Request des Bots wird in der Runde angenommen, in der er auftaucht, oder er ist weg.
+
+Kosten der Umkehr: keine. Die Lockfiles fallen zu lassen ließe den Schritt mitfallen, und mit ihm die Garantie, dass CI genau das wiederherstellt, was aufgelöst wurde.
+
+Aufgeschrieben am 30. August 2026.

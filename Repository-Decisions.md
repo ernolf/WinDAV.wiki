@@ -19,6 +19,9 @@ The decisions about the thing that ships — the target framework, the test runn
 - [R11. ncmake maintains the workflows](#r11-ncmake-maintains-the-workflows)
 - [R12. No public text cites a private document](#r12-no-public-text-cites-a-private-document)
 - [R13. A list of open points is a waiting room, not a home](#r13-a-list-of-open-points-is-a-waiting-room-not-a-home)
+- [R14. Dependency updates arrive as one pull request per ecosystem](#r14-dependency-updates-arrive-as-one-pull-request-per-ecosystem)
+- [R15. The WinFsp binding is raised by hand, not by Dependabot](#r15-the-winfsp-binding-is-raised-by-hand-not-by-dependabot)
+- [R16. A NuGet update is not finished until the lock files are](#r16-a-nuget-update-is-not-finished-until-the-lock-files-are)
 
 ## R1. Public from the first commit
 
@@ -218,3 +221,58 @@ An entry leaves it in the same round in which it is written, one of three ways: 
 Cost of reversal: none. Dropping the rule brings the heap back.
 
 Applied on 29 August 2026, together with [R12](#r12-no-public-text-cites-a-private-document).
+
+## R14. Dependency updates arrive as one pull request per ecosystem
+
+Dependabot opened six pull requests on 30 August 2026, one per dependency. Two of them, [#54](https://github.com/ernolf/WinDAV/pull/54) and [#55](https://github.com/ernolf/WinDAV/pull/55), raise `github/codeql-action/analyze` and `github/codeql-action/init` from `4.37.8` to `4.37.9`. They are two halves of one change: the workflow calls both, and CodeQL refuses to run when the halves disagree.
+
+```
+##[error]Loaded a configuration file for version '4.37.8', but running version '4.37.9'
+```
+
+So each of the two fails its own required check, and there is no order in which one of them can go first. A pull request per dependency is not merely noisy here; it can be unmergeable by construction.
+
+Both ecosystems are grouped instead: every NuGet update of a round comes as one pull request, every Actions update of a round as another.
+
+Cost of reversal: eight lines out of `.github/dependabot.yml`. The price of grouping is the ordinary one — a group is reviewed and merged whole, and one member that cannot go holds the rest.
+
+Applied on 30 August 2026.
+
+## R15. The WinFsp binding is raised by hand, not by Dependabot
+
+`winfsp.net` is pinned low on purpose. The version of the binding is the minimum driver version a user has to install: `CheckVersion()` in `Api` throws when the driver's minor is older than the binding's, so a `2.2` binding does not start against a `2.1` driver ([56](https://github.com/ernolf/WinDAV/wiki/Decisions#56-winfsp-is-referenced-as-a-nuget-binding-the-driver-is-a-minimum-requirement)). Raising the package raises the system requirement for every user, and obliges the installer to ship the matching MSI. That is a release decision. It does not belong in a pull request titled `chore: Bump winfsp.net`, and it is not answered by a green tick.
+
+[#59](https://github.com/ernolf/WinDAV/pull/59) was that pull request. The package is excluded from the update run instead. When WinDAV requires a newer driver is settled where decision 56 settles it: in front of a virtual machine that shows the stated minimum really carries.
+
+The exclusion covers security updates as well, and that is the part it costs: nothing will announce a fix in the binding. WinFsp releases are watched by hand — the driver is installed by hand in any case, so there was never an automatic path here.
+
+Cost of reversal: two lines.
+
+Applied on 30 August 2026.
+
+## R16. A NuGet update is not finished until the lock files are
+
+Every project keeps a `packages.lock.json` and CI restores with `--locked-mode`, so a version that moves without its lock file moving is a failed build and not a surprise three weeks later. Together with central package management and `CentralPackageTransitivePinningEnabled`, that puts an entry into the lock file of every project which inherits a package through a `ProjectReference`, marked `CentralTransitive`.
+
+Dependabot does not write those. In [#58](https://github.com/ernolf/WinDAV/pull/58) it raised `Directory.Packages.props` and `src/WinDav.Core/packages.lock.json`, and left the projects that inherit the package alone:
+
+```
+error NU1004: Mistmatch between the requestedVersion of a lock file dependency marked as
+CentralTransitive and the the version specified in the central package management file.
+Lock file version [10.0.10, ), central package management version [10.0.11, ).
+```
+
+Taking up such a pull request therefore has a second step: `dotnet restore WinDAV.slnx --force-evaluate` on its branch, and the lock files that rewrites go on top as one commit. Until that commit is there the pull request cannot be merged, which is the lock file doing exactly what it is for.
+
+The second thing worth writing down is that these pull requests close themselves, which reads like a withdrawal and is none. A run that follows a merge into `main` looks for the version of the package in the `.csproj` — where, under central package management, there is no version at all — and closes its own pull request:
+
+```
+INFO No updatable version found for winfsp.net in /src/WinDav.Fs/WinDav.Fs.csproj.
+POST /update_jobs/1545615078/close_pull_request
+```
+
+with the comment *Looks like winfsp.net is no longer updatable, so this is no longer needed*. [#57](https://github.com/ernolf/WinDAV/pull/57) and [#59](https://github.com/ernolf/WinDAV/pull/59) went that way on 30 August 2026, minutes after a merge that had nothing to do with either, and neither had changed anything on `main`. A NuGet pull request from the bot is taken up in the round it appears in, or it is not there any more.
+
+Cost of reversal: none. Dropping the lock files would drop the step with them, and with it the guarantee that what CI restores is what was resolved.
+
+Written on 30 August 2026.
