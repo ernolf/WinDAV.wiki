@@ -212,7 +212,7 @@ Wo eine Begründung gebraucht wird, tritt ein Link ins Wiki an ihre Stelle. Wo d
 
 Kosten der Umkehr: keine, die der Rede wert wäre. Die Regel kostet einen Link, wo vorher ein Dateiname stand.
 
-Aufgeräumt am 29. August 2026: die acht Issues, die es trugen, von Hand, das Wiki in einem Commit.
+Aufgeräumt am 29. August 2026: die acht Issues, die es trugen, von Hand, das Wiki in einem Commit. Der Quelltext folgte in [#66](https://github.com/ernolf/WinDAV/pull/66): dreiundvierzig Verweise in sechsundzwanzig Dateien, jeder einzelne in die Wiki-Überschrift verwandelt, die er meinte.
 
 ## R13. Eine Liste offener Punkte ist ein Wartezimmer, kein Zuhause
 

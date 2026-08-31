@@ -192,7 +192,7 @@ Keine der beiden Ausnahmen ändert, was das Repository hält. `text` normalisier
 
 Kosten der Umkehr: ein einziger normalisierender Commit, der jede Datei anfasst. Jetzt billig, später hässlich.
 
-Von Anfang an im Baum, vor den Pull Requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)). Die Zeile für die Sperrdateien liegt noch nicht im Baum.
+Von Anfang an im Baum, vor den Pull Requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)). Die Zeile für die Sperrdateien kam mit [#69](https://github.com/ernolf/WinDAV/pull/69).
 
 ## 12. GPL-3.0-or-later, REUSE, DCO
 

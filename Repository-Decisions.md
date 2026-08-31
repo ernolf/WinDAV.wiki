@@ -210,7 +210,7 @@ Where a reason is needed, a link into the wiki takes its place. Where the reason
 
 Cost of reversal: none worth naming. The rule costs a link where a file name used to stand.
 
-Cleaned up on 29 August 2026: the eight issues that carried it by hand, the wiki in one commit.
+Cleaned up on 29 August 2026: the eight issues that carried it by hand, the wiki in one commit. The source followed in [#66](https://github.com/ernolf/WinDAV/pull/66): forty-three references in twenty-six files, each one turned into the wiki heading it meant.
 
 ## R13. A list of open points is a waiting room, not a home
 

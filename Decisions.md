@@ -192,7 +192,7 @@ Neither exception changes what the repository holds. `text` normalises to LF on 
 
 Cost of reversal: one renormalising commit that touches every file. Cheap now, ugly later.
 
-In the tree from the start, before pull requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)). The line for the lock files is not in the tree yet.
+In the tree from the start, before pull requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)). The line for the lock files came in [#69](https://github.com/ernolf/WinDAV/pull/69).
 
 ## 12. GPL-3.0-or-later, REUSE, DCO
 
