@@ -182,13 +182,17 @@ Von Anfang an im Baum, vor den Pull Requests ([`e9fc90c`](https://github.com/ern
 
 ## 11. LF im Arbeitsbaum, auf jeder Plattform
 
-`.gitattributes` setzt `* text=auto eol=lf`; `.editorconfig` stimmt zu. Ausnahmen sind `.cmd` und die PowerShell-Endungen, die als CRLF ausgecheckt werden, weil cmd.exe eine Batchdatei mit LF falsch liest.
+`.gitattributes` setzt `* text=auto eol=lf`; `.editorconfig` stimmt zu. Drei Dinge werden stattdessen als CRLF ausgecheckt: `.cmd`, die PowerShell-Endungen und `packages.lock.json`.
 
 Das hier ist ein Windows-Produkt, der Instinkt sagt also CRLF — aber die Zeilenenden, auf die es ankommt, sind die, die die *Werkzeuge* sehen, und `dotnet format --verify-no-changes` ist ein Build-Tor, das auf einem Windows-Agenten und auf einem Linux-Agenten dieselbe Antwort geben muss. Ein Arbeitsbaum je Plattform machte dieses Tor davon abhängig, wo es lief. Visual Studio hält sich an `.editorconfig` und schreibt LF ohne Murren.
 
+Es gibt hier zwei Arten von Ausnahme, und sie sind nicht dieselbe Art. `.cmd` und die PowerShell-Endungen werden als CRLF ausgecheckt, weil der Interpreter sie sonst falsch liest: eine Frage der Korrektheit. `packages.lock.json` wird aus einem anderen Grund als CRLF ausgecheckt — `dotnet restore` schreibt sie auf Windows mit CRLF, und eine Datei, die ein Werkzeug bei jedem Restore neu schreibt, sollte so ausgecheckt werden, wie dieses Werkzeug sie schreibt. Sonst hinterlässt jeder Restore dreizehn Dateien, die `git status` sauber nennt und das Git-Fenster in Visual Studio geändert, bis ein `git add --renormalize .` den Index wieder geradezieht. Es sind dreizehn und keine weiteren: `git ls-files --eol` findet im Baum keine andere Datei, deren Arbeitskopie von dem abweicht, was gespeichert ist. In einem Linux-Baum schreibt derselbe Restore LF und das Ärgernis ist gespiegelt — dies ist ein Windows-Produkt, und seine Sperrdateien werden auf Windows geschrieben.
+
+Keine der beiden Ausnahmen ändert, was das Repository hält. `text` normalisiert beim Einchecken auf LF; `eol` entscheidet nur, was beim Auschecken geschrieben wird. Der Blob einer `.cmd` und der Blob einer Sperrdatei sind LF wie jeder andere. Das Tor, für das diese Entscheidung getroffen wurde, bleibt unberührt: `dotnet format` sieht kein JSON, beide Workflows laufen auf `windows-latest`, und `--locked-mode` schreibt eine Sperrdatei nie neu.
+
 Kosten der Umkehr: ein einziger normalisierender Commit, der jede Datei anfasst. Jetzt billig, später hässlich.
 
-Von Anfang an im Baum, vor den Pull Requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)).
+Von Anfang an im Baum, vor den Pull Requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)). Die Zeile für die Sperrdateien liegt noch nicht im Baum.
 
 ## 12. GPL-3.0-or-later, REUSE, DCO
 

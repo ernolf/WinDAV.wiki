@@ -182,13 +182,17 @@ In the tree from the start, before pull requests ([`e9fc90c`](https://github.com
 
 ## 11. LF in the working tree, on every platform
 
-`.gitattributes` sets `* text=auto eol=lf`; `.editorconfig` agrees. The exceptions are `.cmd` and the PowerShell extensions, which are checked out CRLF because cmd.exe mis-parses an LF batch file.
+`.gitattributes` sets `* text=auto eol=lf`; `.editorconfig` agrees. Three things are checked out CRLF instead: `.cmd`, the PowerShell extensions, and `packages.lock.json`.
 
 This is a Windows product, so the instinct is CRLF — but the line endings that matter here are the ones the *tools* see, and `dotnet format --verify-no-changes` is a build gate that has to give the same answer on a Windows agent and a Linux one. A per-platform working tree would make that gate depend on where it ran. Visual Studio honours `.editorconfig` and writes LF without complaint.
 
+There are two kinds of exception here, and they are not the same kind. `.cmd` and the PowerShell extensions are checked out CRLF because the interpreter reads them wrongly otherwise: a matter of correctness. `packages.lock.json` is checked out CRLF for a different reason — `dotnet restore` writes it with CRLF on Windows, and a file a tool rewrites at every restore should be checked out the way that tool writes it. Otherwise every restore leaves thirteen files that `git status` calls clean and the Git window in Visual Studio calls modified, until a `git add --renormalize .` puts the index straight again. It is thirteen and no others: `git ls-files --eol` finds no other file in the tree whose working copy disagrees with what is stored. On a Linux tree the same restore writes LF and the annoyance is mirrored — this is a Windows product and its lock files are written on Windows.
+
+Neither exception changes what the repository holds. `text` normalises to LF on check-in; `eol` decides only what is written on checkout. The blob of a `.cmd` and the blob of a lock file are LF like every other. The gate this decision was made for is untouched: `dotnet format` does not look at JSON, both workflows run on `windows-latest`, and `--locked-mode` never rewrites a lock file.
+
 Cost of reversal: one renormalising commit that touches every file. Cheap now, ugly later.
 
-In the tree from the start, before pull requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)).
+In the tree from the start, before pull requests ([`e9fc90c`](https://github.com/ernolf/WinDAV/commit/e9fc90c59edf7a28c7f84fb98160840737ad68e7)). The line for the lock files is not in the tree yet.
 
 ## 12. GPL-3.0-or-later, REUSE, DCO
 
