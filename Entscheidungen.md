@@ -1124,4 +1124,4 @@ Ein Abend an einem laufenden Mount, aus dem Protokoll des Servers ausgezählt: 5
 
 Preis der Umkehr: vernachlässigbar. Es ist ein Zweig in einer Methode, er ändert keine Schnittstelle, und er wird von derselben Einstellung abgeschaltet, die auch das Halten abschaltet, aus dem er liest.
 
-Nicht umgesetzt. Die Zählung, auf der dies ruht, wurde am 31. August 2026 aus dem Zugriffsprotokoll des Servers an einem laufenden Mount genommen, und die Fragesteller wurden über die laufenden Prozesse auf dem Client bestimmt.
+Nicht umgesetzt. Verzeichnet in [#74](https://github.com/ernolf/WinDAV/issues/74). Die Zählung, auf der dies ruht, wurde am 31. August 2026 aus dem Zugriffsprotokoll des Servers an einem laufenden Mount genommen, und die Fragesteller wurden über die laufenden Prozesse auf dem Client bestimmt.

@@ -1125,4 +1125,4 @@ An evening at a live mount, counted from the server's own log: 5458 requests, of
 
 Cost of reversal: negligible. It is one branch inside one method, it changes no interface, and it is switched off by the same setting that switches off the holding it reads from.
 
-Not built. The count it rests on was taken on 31 August 2026 from the access log of the server against a live mount, and the callers behind it were identified from the running processes on the client.
+Not built. Tracked in [#74](https://github.com/ernolf/WinDAV/issues/74). The count it rests on was taken on 31 August 2026 from the access log of the server against a live mount, and the callers behind it were identified from the running processes on the client.
