@@ -84,6 +84,7 @@ The project language is English throughout — source, comments, identifiers, co
 - [76. Listings are kept, an ETag says whether they still hold, and F5 throws them away](#76-listings-are-kept-an-etag-says-whether-they-still-hold-and-f5-throws-them-away)
 - [77. A listing that is held answers what is not in it](#77-a-listing-that-is-held-answers-what-is-not-in-it)
 - [78. A listing that has run out is fetched again when a name in it is asked for](#78-a-listing-that-has-run-out-is-fetched-again-when-a-name-in-it-is-asked-for)
+- [79. A request that is already in flight is waited for instead of sent again](#79-a-request-that-is-already-in-flight-is-waited-for-instead-of-sent-again)
 
 ## 1. C# on .NET 10
 
@@ -1150,3 +1151,27 @@ Built in [#75](https://github.com/ernolf/WinDAV/pull/75): the branch in `Directo
 Cost of reversal: negligible. It is one branch inside the method 77 built, it changes no interface, and it is switched off by the same setting that switches off the holding it reads from.
 
 Built in [#77](https://github.com/ernolf/WinDAV/pull/77): the walk in `DirectoryCache` now stops at the nearest listing that is held rather than at the nearest one that still holds, and where that listing has run out it is fetched again through `ListAsync` before it is read for what it does not carry. The method that walks is `MissingAsync` for it, and `Holds` takes entries rather than a held record, so a listing just fetched answers the same question. The boundary 77 drew is where it was: a directory nothing has ever listed is still not fetched because something asked for a name in it. Not measured against a live mount yet. The counts it rests on were taken on 2 September 2026 from the access log of the server against a live mount.
+
+## 79. A request that is already in flight is waited for instead of sent again
+
+The mount was counted once more on 2 September 2026, this time over the sixty seconds a `--debug fs,http` run records, which names the caller behind every request: 196 requests, 146 of them `PROPFIND`. Six of those 146 went out while an identical request to the same URL was still in flight. Nothing waits for an answer that is already on its way, so the second caller pays for a second one. That is [#78](https://github.com/ernolf/WinDAV/issues/78).
+
+**Time is the cost here, and bytes are almost beside the point.** Two of the six are listings of the root, 15185 and 15193 bytes nobody needed; the other four come to under three kilobytes together. What they cost is a wait. In one pair the second request went out one millisecond before the answer to the first arrived, and then ran 415 ms of its own; a caller that had waited on the request already in flight would have waited that one millisecond. In another the two are all but the same request twice, nine milliseconds apart and overlapping for 404 of their 414 ms.
+
+**Three places, one defect.** `DirectoryCache.ListAsync` sends a `Depth: 1` for every caller that finds nothing held, so two that arrive together fetch the same listing twice. `AttributeCache.GetAsync` does the same for a single entry, which is what the pair on the `.mp3` is: `GetSecurityByName` and `Open` both ask about the path a file is opened by, and the cache built for exactly that catches the second question only once the first answer is back. `GetSpaceAsync` is held by neither layer, so two questions inside one `VolumeInfoTimeout` tick are two requests. One record of what is in flight, kept per layer, closes all three.
+
+**Only what is in the air at this moment.** Nothing is trusted for longer than today and nothing more is kept: an entry lives exactly as long as the fetch it stands for and is dropped when that fetch ends, whether it answers or throws. A question asked a millisecond after the entry is gone starts a request of its own, as it does now.
+
+**A caller that joins gets an answer that was begun before it asked.** For a listing that is the same guarantee the holding already gives, and a weaker one: what is held answers for ten seconds, while a joiner is at most one request behind. It is worth saying plainly all the same, because it is the point of the change rather than a side effect of it.
+
+**A failure reaches everyone who joined.** Today the second caller has a request of its own and might get through where the first does not; after this it is told what the first was told. That is the one behaviour that changes, and it is the same trade [78](#78-a-listing-that-has-run-out-is-fetched-again-when-a-name-in-it-is-asked-for) already took when it made a caller wait on a refetched parent. Nothing is remembered about it: the entry goes when the fetch throws, so the next question asks again.
+
+**A caller that gives up must not take the answer from the others.** The fetch belongs to none of the callers waiting on it, so no single caller's cancellation may reach it. One that walks away stops waiting; the fetch runs on for the rest.
+
+**What can go wrong.** A fetch that hangs now holds everyone waiting on it instead of only the caller that started it — they would have been waiting on the same connection either way, but they are now waiting on the same request as well. And the key has to carry the whole question: a listing and a single entry on the same path are different questions, and one record for both would answer one of them wrongly. That is why the record sits in each layer rather than above them.
+
+**What this does not decide.** Not the width of the read-ahead. The gate that stands at two concurrent requests is [#43](https://github.com/ernolf/WinDAV/issues/43), and it does not sit in front of these: they are foreground requests and go out as they are made. No negative cache and no longer lifetime, for the same reasons [78](#78-a-listing-that-has-run-out-is-fetched-again-when-a-name-in-it-is-asked-for) gave.
+
+Cost of reversal: negligible. It is one dictionary per layer and one branch at the entry of each fetch; it changes no interface, and removing it changes nothing but the number of requests.
+
+Not built. Recorded in [#78](https://github.com/ernolf/WinDAV/issues/78).

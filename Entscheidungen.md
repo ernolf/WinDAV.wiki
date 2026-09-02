@@ -84,6 +84,7 @@ Die Entwicklungssprache ist durchgehend Englisch — Quelltext, Kommentare, Beze
 - [76. Auflistungen werden gehalten, ein ETag sagt, ob sie noch gelten, und F5 wirft sie weg](#76-auflistungen-werden-gehalten-ein-etag-sagt-ob-sie-noch-gelten-und-f5-wirft-sie-weg)
 - [77. Eine gehaltene Auflistung beantwortet auch, was nicht in ihr steht](#77-eine-gehaltene-auflistung-beantwortet-auch-was-nicht-in-ihr-steht)
 - [78. Eine abgelaufene Auflistung wird neu geholt, wenn nach einem Namen darin gefragt wird](#78-eine-abgelaufene-auflistung-wird-neu-geholt-wenn-nach-einem-namen-darin-gefragt-wird)
+- [79. Eine Anfrage, die schon unterwegs ist, wird abgewartet statt noch einmal gestellt](#79-eine-anfrage-die-schon-unterwegs-ist-wird-abgewartet-statt-noch-einmal-gestellt)
 
 ## 1. C# auf .NET 10
 
@@ -1149,3 +1150,27 @@ Umgesetzt in [#75](https://github.com/ernolf/WinDAV/pull/75): der Zweig in `Dire
 Preis der Umkehr: vernachlässigbar. Es ist ein Zweig in der Methode, die 77 gebaut hat, er ändert keine Schnittstelle, und er wird von derselben Einstellung abgeschaltet, die auch das Halten abschaltet, aus dem er liest.
 
 Umgesetzt in [#77](https://github.com/ernolf/WinDAV/pull/77): der Gang in `DirectoryCache` hält jetzt an der nächsten Auflistung, die gehalten wird, statt an der nächsten, die noch gilt, und wo diese Auflistung abgelaufen ist, wird sie über `ListAsync` neu geholt, bevor sie darauf gelesen wird, was sie nicht führt. Die Methode, die geht, heißt dafür `MissingAsync`, und `Holds` nimmt Einträge statt eines gehaltenen Datensatzes, damit eine gerade geholte Auflistung dieselbe Frage beantwortet. Die Grenze, die 77 gezogen hat, liegt, wo sie lag: ein Verzeichnis, das nie etwas aufgelistet hat, wird weiterhin nicht geholt, weil jemand nach einem Namen darin gefragt hat. An einem laufenden Mount noch nicht nachgemessen. Die Zählungen, auf denen dies ruht, wurden am 2. September 2026 aus dem Zugriffsprotokoll des Servers an einem laufenden Mount genommen.
+
+## 79. Eine Anfrage, die schon unterwegs ist, wird abgewartet statt noch einmal gestellt
+
+Der Mount wurde am 2. September 2026 noch einmal gezählt, diesmal über die sechzig Sekunden, die ein Lauf unter `--debug fs,http` aufzeichnet und die zu jeder Anfrage den Fragesteller nennen: 196 Anfragen, davon 146 `PROPFIND`. Sechs dieser 146 gingen hinaus, während eine gleichlautende Anfrage an dieselbe URL noch unterwegs war. Nichts wartet auf eine Antwort, die schon auf dem Weg ist, der zweite Aufrufer bezahlt also eine zweite. Das ist [#78](https://github.com/ernolf/WinDAV/issues/78).
+
+**Die Zeit ist hier der Preis, die Bytes sind fast nebensächlich.** Zwei der sechs sind Auflistungen der Wurzel, 15185 und 15193 Bytes, die niemand brauchte; die übrigen vier ergeben zusammen keine drei Kilobyte. Was sie kosten, ist Wartezeit. In einem Paar ging die zweite Anfrage eine Millisekunde vor der Antwort auf die erste hinaus und lief dann 415 ms für sich; wer auf die schon laufende Anfrage gewartet hätte, hätte diese eine Millisekunde gewartet. In einem anderen sind die beiden so gut wie dieselbe Anfrage zweimal, neun Millisekunden auseinander und 404 ihrer 414 ms übereinander.
+
+**Drei Fundstellen, ein Defekt.** `DirectoryCache.ListAsync` schickt für jeden Aufrufer, der nichts Gehaltenes findet, ein `Depth: 1` hinaus, zwei gleichzeitige holen dieselbe Auflistung also zweimal. `AttributeCache.GetAsync` tut dasselbe für einen einzelnen Eintrag, und genau das ist das Paar auf der `.mp3`: `GetSecurityByName` und `Open` fragen beide nach dem Pfad, unter dem eine Datei geöffnet wird, und der Zwischenspeicher, der dafür gebaut wurde, fängt die zweite Frage erst ab, wenn die erste Antwort da ist. `GetSpaceAsync` wird von keiner der beiden Schichten gehalten, zwei Fragen innerhalb eines `VolumeInfoTimeout`-Takts sind also zwei Anfragen. Ein Verzeichnis dessen, was gerade unterwegs ist, je Schicht geführt, schließt alle drei.
+
+**Nur, was in diesem Augenblick in der Luft ist.** Nichts wird länger geglaubt als heute und nichts zusätzlich behalten: ein Eintrag lebt genau so lange wie der Abruf, für den er steht, und fällt weg, wenn dieser endet — ob er antwortet oder wirft. Eine Frage, die eine Millisekunde nach dem Wegfall gestellt wird, beginnt eine eigene Anfrage, so wie jetzt.
+
+**Wer sich anhängt, bekommt eine Antwort, die vor seiner Frage begann.** Für eine Auflistung ist das dieselbe Zusage, die das Halten ohnehin gibt, und eine schwächere: Gehaltenes antwortet zehn Sekunden lang, wer sich anhängt, ist höchstens eine Anfrage im Rückstand. Es gehört trotzdem ausgesprochen, weil es der Sinn der Änderung ist und keine Nebenwirkung.
+
+**Ein Fehlschlag erreicht alle, die warten.** Heute hat der zweite Aufrufer eine eigene Anfrage und käme vielleicht durch, wo die erste es nicht tut; danach bekommt er zu hören, was die erste zu hören bekam. Das ist das eine Verhalten, das sich ändert, und es ist derselbe Tausch, den [78](#78-eine-abgelaufene-auflistung-wird-neu-geholt-wenn-nach-einem-namen-darin-gefragt-wird) schon eingegangen ist, als es einen Aufrufer auf ein neu geholtes Elternteil warten ließ. Behalten wird davon nichts: der Eintrag fällt weg, wenn der Abruf wirft, die nächste Frage fragt also wieder.
+
+**Wer aufgibt, darf den anderen die Antwort nicht nehmen.** Der Abruf gehört keinem der Aufrufer, die auf ihn warten, der Abbruch eines einzelnen darf ihn also nicht erreichen. Wer weggeht, hört auf zu warten; der Abruf läuft für die übrigen weiter.
+
+**Was schiefgehen kann.** Ein Abruf, der hängt, hält jetzt alle, die auf ihn warten, statt nur den Aufrufer, der ihn begonnen hat — sie hätten so wie so auf dieselbe Verbindung gewartet, warten nun aber auch auf dieselbe Anfrage. Und der Schlüssel muss die ganze Frage fassen: eine Auflistung und ein einzelner Eintrag auf demselben Pfad sind verschiedene Fragen, und ein gemeinsames Verzeichnis für beide beantwortete eine davon falsch. Deshalb steht das Verzeichnis in jeder Schicht und nicht über ihnen.
+
+**Was dies nicht entscheidet.** Nicht die Breite des Vorauslesens. Das Tor, das bei zwei gleichzeitigen Anfragen steht, ist [#43](https://github.com/ernolf/WinDAV/issues/43), und es steht nicht vor diesen: sie sind Vordergrundanfragen und gehen hinaus, sobald sie gestellt werden. Kein Zwischenspeicher für Abwesendes und keine längere Haltefrist, aus denselben Gründen, die [78](#78-eine-abgelaufene-auflistung-wird-neu-geholt-wenn-nach-einem-namen-darin-gefragt-wird) genannt hat.
+
+Preis der Umkehr: vernachlässigbar. Es ist ein Wörterbuch je Schicht und ein Zweig am Eingang jedes Abrufs; es ändert keine Schnittstelle, und sein Ausbau ändert nichts außer der Zahl der Anfragen.
+
+Nicht umgesetzt. Verzeichnet in [#78](https://github.com/ernolf/WinDAV/issues/78).
