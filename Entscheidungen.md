@@ -1148,4 +1148,4 @@ Umgesetzt in [#75](https://github.com/ernolf/WinDAV/pull/75): der Zweig in `Dire
 
 Preis der Umkehr: vernachlässigbar. Es ist ein Zweig in der Methode, die 77 gebaut hat, er ändert keine Schnittstelle, und er wird von derselben Einstellung abgeschaltet, die auch das Halten abschaltet, aus dem er liest.
 
-Nicht umgesetzt. Die Zählungen, auf denen dies ruht, wurden am 2. September 2026 aus dem Zugriffsprotokoll des Servers an einem laufenden Mount genommen.
+Nicht umgesetzt. Verzeichnet in [#76](https://github.com/ernolf/WinDAV/issues/76). Die Zählungen, auf denen dies ruht, wurden am 2. September 2026 aus dem Zugriffsprotokoll des Servers an einem laufenden Mount genommen.

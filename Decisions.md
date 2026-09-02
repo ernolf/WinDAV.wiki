@@ -1149,4 +1149,4 @@ Built in [#75](https://github.com/ernolf/WinDAV/pull/75): the branch in `Directo
 
 Cost of reversal: negligible. It is one branch inside the method 77 built, it changes no interface, and it is switched off by the same setting that switches off the holding it reads from.
 
-Not built. The counts it rests on were taken on 2 September 2026 from the access log of the server against a live mount.
+Not built. Tracked in [#76](https://github.com/ernolf/WinDAV/issues/76). The counts it rests on were taken on 2 September 2026 from the access log of the server against a live mount.
