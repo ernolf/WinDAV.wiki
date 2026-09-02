@@ -82,6 +82,8 @@ The project language is English throughout — source, comments, identifiers, co
 - [74. Logging: five levels, four areas, and a switch that turns itself off](#74-logging-five-levels-four-areas-and-a-switch-that-turns-itself-off)
 - [75. The read path: read ahead, keep attributes briefly, and let the server set the width](#75-the-read-path-read-ahead-keep-attributes-briefly-and-let-the-server-set-the-width)
 - [76. Listings are kept, an ETag says whether they still hold, and F5 throws them away](#76-listings-are-kept-an-etag-says-whether-they-still-hold-and-f5-throws-them-away)
+- [77. A listing that is held answers what is not in it](#77-a-listing-that-is-held-answers-what-is-not-in-it)
+- [78. A listing that has run out is fetched again when a name in it is asked for](#78-a-listing-that-has-run-out-is-fetched-again-when-a-name-in-it-is-asked-for)
 
 ## 1. C# on .NET 10
 
@@ -1125,4 +1127,26 @@ An evening at a live mount, counted from the server's own log: 5458 requests, of
 
 Cost of reversal: negligible. It is one branch inside one method, it changes no interface, and it is switched off by the same setting that switches off the holding it reads from.
 
-Not built. Tracked in [#74](https://github.com/ernolf/WinDAV/issues/74). The count it rests on was taken on 31 August 2026 from the access log of the server against a live mount, and the callers behind it were identified from the running processes on the client.
+Built in [#75](https://github.com/ernolf/WinDAV/pull/75): the branch in `DirectoryCache.GetAsync` that answers a name a held listing does not carry, compared ordinally; the walk up to the nearest listing that still holds, because a file system is handed a whole path at once and the directory a name sits in is often one nothing has listed while one above it is held; and the mount listing the root instead of only asking about it, which is the same one request and leaves the root held from the first second. Measured against a live mount on 2 September 2026: over the first twenty-eight seconds of a mount, twenty-one requests and not one miss, where the same stretch before it carried twelve; and at the root, from the first listing until ten seconds after the last, no probe went out at all. What still reaches the server is a probe into a directory nothing has listed yet, which is the read-ahead losing a race, and a probe into one whose listing has run out, which is [78](#78-a-listing-that-has-run-out-is-fetched-again-when-a-name-in-it-is-asked-for). The count this rests on was taken on 31 August 2026 from the access log of the server against a live mount, and the callers behind it were identified from the running processes on the client.
+
+## 78. A listing that has run out is fetched again when a name in it is asked for
+
+[77](#77-a-listing-that-is-held-answers-what-is-not-in-it) is built, and the same mount was counted again on 2 September 2026, over one minute and nineteen seconds of ordinary browsing: 190 requests, of which 89 were answered `404`. Forty-eight of those asked about a directory nothing had listed yet. Twenty-seven fell past the ten-second lifetime, four sat exactly on it, and ten arrived within one second of the listing they would have been answered from, which is the resolution of the log rather than a fact about the code. The twenty-seven are this decision.
+
+**The misses come in bursts, and a burst is shorter than the lifetime.** All twenty-seven fell inside six seconds, from 03:26:18 to 03:26:24, and between them they asked about three directories: the root, `[Public]Shares` and `Music[Public]`. That is not a coincidence but the shape of the caller. A status cache handed one path walks its ancestors up to the root and asks each of them for `.git` and for `HEAD`. Three listings would have answered all twenty-seven, and every one of them would still have been current when the burst ended.
+
+**Requests are the cost here, and bytes are not.** The three listings come to 26767 bytes against 8640 for the twenty-seven misses — three times the traffic. They are also three round trips against twenty-seven. On this connection a request costs about 160 ms before its first entry is counted, so the trade is roughly half a second against four and a half. Nobody waits on bytes.
+
+**This overturns one sentence of 77 and leaves the rest standing.** 77 held that turning a `Depth: 0` miss into a `Depth: 1` listing would cost more than it saves. That was reasoned rather than counted, and the count says otherwise. Everything else in 77 is unaffected: absence is still part of a listing rather than a fact of its own, it is still compared ordinally, and it still has no lifetime of its own.
+
+**Only a directory that was listed before.** The boundary that mattered in 77 does not move. A directory nothing has ever listed is not fetched because something probed a name in it — that is the expense 77 refused, and it stays refused, so the forty-eight go to the server as they do today. What changes is the one case where the directory was listed, was paid for once, and its listing has run out while something is still asking about it.
+
+**Not a longer lifetime.** The same twenty-seven would disappear if listings simply lived longer, and that is the wrong instrument. A lifetime is what presence is trusted for exactly as much as absence: lengthening it means a window that reopens shows older entries, and a file another client wrote stays invisible for longer. This refreshes what has run out instead of trusting it for longer, and only where something is asking.
+
+**What can go wrong.** A single probe into a large directory that nothing follows pays a large listing for one small answer. It is bounded: one request either way, and the directory is one a caller is walking, so the next question is already on its way. A mount polled slowly enough that no second probe ever falls inside the lifetime trades a miss for a listing and gains nothing, and loses bytes only.
+
+**What this does not decide.** Nothing is remembered about a path in a directory that was never listed; there is still no negative cache, and nothing is written to disk. The read-ahead is not widened: the forty-eight belong to the race it loses when a window opens on a directory with many subdirectories, and that is [#43](https://github.com/ernolf/WinDAV/issues/43).
+
+Cost of reversal: negligible. It is one branch inside the method 77 built, it changes no interface, and it is switched off by the same setting that switches off the holding it reads from.
+
+Not built. The counts it rests on were taken on 2 September 2026 from the access log of the server against a live mount.
