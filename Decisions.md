@@ -1258,7 +1258,7 @@ Two runs on 3 September 2026 doing the same work — open a folder of music in V
 
 Cost of reversal: small. A sort before the queueing in `DirectoryCache.Queue`, and nothing else.
 
-Not built. Recorded in [#88](https://github.com/ernolf/WinDAV/issues/88).
+Built in [#90](https://github.com/ernolf/WinDAV/pull/90): `DirectoryCache.Queue` collects the children it wants and queues them by `LastModified`, newest first. The order is stable, so children of the same age keep the order the server gave and a tree where nothing has changed behaves exactly as it did before; a child the store gives no time for goes to the end of the round rather than out of it. No new option, no extra request, one method touched. Four tests, each with room for exactly one request behind the listing, cover the four rules: the directory changed five minutes ago is fetched ahead of a year-old one that would come first by name; three of the same age fall back on the order the server gave; a directory the store gives no time for loses to a year-old one; and one with no time is still read ahead where there is room. The test store gained a time per directory and hands its listings over sorted by name. The proof from the next run is still outstanding.
 
 ## 83. `calibrate` sets the width of reading ahead, it does not switch it off
 

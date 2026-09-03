@@ -1257,7 +1257,7 @@ Zwei Läufe am 3. September 2026 mit derselben Arbeit — einen Ordner Musik in 
 
 Kosten einer Umkehr: gering. Eine Sortierung vor dem Einreihen in `DirectoryCache.Queue`, und sonst nichts.
 
-Nicht umgesetzt. Verzeichnet in [#88](https://github.com/ernolf/WinDAV/issues/88).
+Umgesetzt in [#90](https://github.com/ernolf/WinDAV/pull/90): `DirectoryCache.Queue` sammelt die Kinder, die es holen will, und reiht sie nach `LastModified` ein, das jüngste zuerst. Die Sortierung ist stabil, also behalten gleich alte Kinder die Reihenfolge, in der der Server sie geliefert hat, und ein Baum, in dem sich nichts geändert hat, verhält sich genau wie zuvor; ein Kind, für das keine Zeit kommt, geht ans Ende der Runde statt aus ihr heraus. Keine neue Option, keine zusätzliche Anfrage, eine einzige Methode berührt. Vier Tests, jeder mit Platz für genau eine Anfrage hinter der Auflistung, decken die vier Regeln: das vor fünf Minuten geänderte Verzeichnis wird vor dem ein Jahr alten geholt, das dem Namen nach vorn stünde; drei gleich alte fallen auf die Reihenfolge des Servers zurück; ein Verzeichnis, für das der Speicher keine Zeit liefert, verliert gegen ein ein Jahr altes; und eines ohne Zeit wird trotzdem vorausgelesen, wenn Platz ist. Der Test-Speicher hat dafür eine Zeit je Verzeichnis bekommen und liefert seine Auflistungen nach Namen sortiert. Der Beleg aus dem nächsten Lauf steht aus.
 
 ## 83. `calibrate` setzt die Breite des Vorauslesens, es schaltet es nicht ab
 
