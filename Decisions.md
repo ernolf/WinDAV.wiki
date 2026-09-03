@@ -1258,7 +1258,7 @@ Two runs on 3 September 2026 doing the same work — open a folder of music in V
 
 Cost of reversal: small. A sort before the queueing in `DirectoryCache.Queue`, and nothing else.
 
-Not built.
+Not built. Recorded in [#88](https://github.com/ernolf/WinDAV/issues/88).
 
 ## 83. `calibrate` sets the width of reading ahead, it does not switch it off
 
@@ -1278,4 +1278,4 @@ The ceiling is already there. `--list-ahead-requests` defaults to 32 because the
 
 Cost of reversal: small. One more value `calibrate` writes, and one switch it leaves alone while writing it.
 
-Not built.
+Not built. Recorded in [#89](https://github.com/ernolf/WinDAV/issues/89).

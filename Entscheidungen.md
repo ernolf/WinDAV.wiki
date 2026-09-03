@@ -1257,7 +1257,7 @@ Zwei Läufe am 3. September 2026 mit derselben Arbeit — einen Ordner Musik in 
 
 Kosten einer Umkehr: gering. Eine Sortierung vor dem Einreihen in `DirectoryCache.Queue`, und sonst nichts.
 
-Nicht umgesetzt.
+Nicht umgesetzt. Verzeichnet in [#88](https://github.com/ernolf/WinDAV/issues/88).
 
 ## 83. `calibrate` setzt die Breite des Vorauslesens, es schaltet es nicht ab
 
@@ -1277,4 +1277,4 @@ Der Deckel ist da. `--list-ahead-requests` steht in der Vorgabe auf 32, weil das
 
 Kosten einer Umkehr: gering. Ein Wert mehr, den `calibrate` schreibt, und ein Schalter, den es dabei nicht anfasst.
 
-Nicht umgesetzt.
+Nicht umgesetzt. Verzeichnet in [#89](https://github.com/ernolf/WinDAV/issues/89).
