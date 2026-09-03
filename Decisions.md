@@ -87,6 +87,8 @@ The project language is English throughout — source, comments, identifiers, co
 - [79. A request that is already in flight is waited for instead of sent again](#79-a-request-that-is-already-in-flight-is-waited-for-instead-of-sent-again)
 - [80. A question about a single name is settled inside the mount, never on the wire](#80-a-question-about-a-single-name-is-settled-inside-the-mount-never-on-the-wire)
 - [81. A name not found elsewhere buys no listing](#81-a-name-not-found-elsewhere-buys-no-listing)
+- [82. What changed last is read ahead first](#82-what-changed-last-is-read-ahead-first)
+- [83. `calibrate` sets the width of reading ahead, it does not switch it off](#83-calibrate-sets-the-width-of-reading-ahead-it-does-not-switch-it-off)
 
 ## 1. C# on .NET 10
 
@@ -1230,4 +1232,50 @@ Four runs at a live mount on 2 and 3 September 2026 asked 2199 questions about a
 
 Cost of reversal: small. A count of names in the layer that holds listings, and one branch in front of the listing [80](#80-a-question-about-a-single-name-is-settled-inside-the-mount-never-on-the-wire) buys.
 
-Not built. Recorded in [#86](https://github.com/ernolf/WinDAV/issues/86).
+Built in [#87](https://github.com/ernolf/WinDAV/pull/87): `_nowhere`, which counts per name how many directories it was missing from, and `_burned`, which holds the names that have reached the threshold, both in memory and both for as long as the mount; `NameOf`, `Nowhere` and `Burned` as the three ways into them; the branch in `DirectoryCache.GetAsync` that answers a burned name as absent before buying the listing [80](#80-a-question-about-a-single-name-is-settled-inside-the-mount-never-on-the-wire) would otherwise buy, and `AroundAsync`, dissolved in the process because `GetAsync` now carries the branch itself; and `--probes <directories>` with `WINDAV_PROBES`, defaulting to one and taking `off` like the three read-ahead options. Five tests cover the rule, the held directory, the name looked for nowhere else, a threshold of two, and `off`; 710 tests green. The live test the first formulation of this decision fell on — a file five levels deep opened by its full path with no window standing on the mount — finds the file, and costs exactly one `PROPFIND` for it.
+
+## 82. What changed last is read ahead first
+
+Two runs on 3 September 2026 doing the same work — open a folder of music in VLC, skip between tracks, then seek back and forth several times in a film — one with `--list-ahead off` and one as configured. Without reading ahead: 64 `PROPFIND`, 39 directories opened, 2 of them with no wait. With it: 158 `PROPFIND` over 142 addresses, 50 directories opened, 12 of them with no wait. The waiting on questions about a single name fell from 9.1 seconds to 4.6. Ninety-four extra requests bought ten extra instant opens, and 92 of the 142 directories listed were never opened by anybody in either run.
+
+**The first opens that had to wait stayed where they were:** 37 of them totalling 7.6 seconds without, 38 totalling 8.2 seconds with. Not one directory somebody opened arrived sooner for having been read ahead — what reading ahead bought, it bought entirely through the twelve that were already there. It goes through the same gate as everything else, and that gate lets two requests out at a time; whether the 0.6 seconds of difference are the places it took or noise across 38 opens, the run does not say.
+
+**What misses is not the volume but the order.** One round of reading ahead may make 32 requests, and what it does not get to is dropped rather than done later: where a directory has more children than a round carries, the order in the queue alone decides which of them are fetched. Below that ceiling it decides what arrives first — at two requests at a time and some 200 milliseconds each, a full round is a good three seconds long, and whoever opens a folder that sits at the back of it within that time has paid for it and waits all the same. Today entries are queued in the order the server delivers them, which is the order of their names, and the name of a folder says nothing about who opens it next.
+
+**The time of the last change is already there.** Every `PROPFIND` this mount makes asks for `getlastmodified`, and it stands on every entry of a listing before anything is queued. Sorting by it costs no request, no memory that is not there anyway, and no round. It is the only improvement available here that costs nothing beyond the sort itself.
+
+**Only siblings are compared.** Nextcloud passes a change upwards: `Propagator::propagateChange` sets the `mtime` of every parent directory to the greater of the two values. The last change of a folder there means "when something last happened anywhere below it" and not "when something last happened directly in it". Across a whole tree that would be useless, because every folder above a change looks fresh and the root is always the freshest of all. But only the children of one directory are ever compared with each other, and there that is exactly the right answer: of 28 folders side by side, the interesting one is the one something last happened under, however deep.
+
+**Where nothing is passed upwards the figure is weaker and still not wrong.** A server without that propagation reports, for a directory, when an entry was last created or deleted in it; that is a weaker signal, not a false one. And where no time comes for a directory at all, the order the server delivered stands. The rule must never depend on the figure being there, and it sorts what has none to the end rather than leaving it out.
+
+**No second key.** The ETag lies just as freely alongside and carries nothing here: it says that something is different, never when. Two ETags can be compared but not ordered, and an order is precisely what is wanted.
+
+**What can go wrong.** In a tree where nothing has changed for years every child carries the same time; there the rule sorts by nothing and is neither better nor worse than today. Whoever goes straight into an old archive is not served by it — it orders by what the tree last did, not by what a person intends. And it changes nothing about the volume: 92 needless listings stay 92, they merely move to the back. That is [83](#83-calibrate-sets-the-width-of-reading-ahead-it-does-not-switch-it-off).
+
+**What will prove it, and that it is not proven yet.** Whether "changed last" also means "opened next" is not answered by any measurement so far; the 15:05 run has 17 directories with more than one child read ahead and 135 children under them, but not their times, and they could not be obtained after the fact. The proof therefore comes from the next run and is the same figure as before: how many directories were already there at their first open, today 12 of 50, at the same number of requests. If it rises the key carries; if it stands still it was the wrong one.
+
+**What this does not decide.** Not how many directories a round may fetch, which is [83](#83-calibrate-sets-the-width-of-reading-ahead-it-does-not-switch-it-off). Not the depth, which is one and stays one. Not whether a held listing still holds, which is [76](#76-listings-are-kept-an-etag-says-whether-they-still-hold-and-f5-throws-them-away) by way of the ETag, the one thing that is deliberately not the key here.
+
+Cost of reversal: small. A sort before the queueing in `DirectoryCache.Queue`, and nothing else.
+
+Not built.
+
+## 83. `calibrate` sets the width of reading ahead, it does not switch it off
+
+The ceiling is already there. `--list-ahead-requests` defaults to 32 because the account measured for [#27](https://github.com/ernolf/WinDAV/issues/27) has no directory with more than 28 subdirectories; it counts requests and never entries, because the width of a directory costs about 0.7 milliseconds an entry and a request costs about 160. It applies per round, and a round is what one listing somebody waited for sets off: what it does not get to is dropped rather than carried over, because the person has moved on by then.
+
+**The default stays a number and does not become a measurement.** A mount that behaves differently depending on whether somebody measured beforehand is unpredictable for whoever never measures, and that is most people. The default must therefore hurt nobody on a server nothing is known about, and 32 does that: a directory with 32 subdirectories costs 32 requests read ahead, some five seconds of CPU on the server, spread over the time somebody is reading anyway. It is the same order of magnitude a person with a file manager produces without any reading ahead, only earlier.
+
+**`calibrate` moves the number, it does not decide it.** [#43](https://github.com/ernolf/WinDAV/issues/43) measures at the server where it stops getting faster, and writes the result with its date against the server rather than the mount. Where that knee sits low, reading ahead that claims the same places at the gate is dearer for whoever is waiting, and the round gets narrower; where it sits high the round gets wider. A number set by hand beats the measured one, as everywhere else.
+
+**Nothing switches itself off.** `--list-ahead off` is there for whoever wants it, and it is what the measurement behind this decision rests on. But a measurement that switched it off by itself would take the mount's one acceleration away exactly where a listing takes longest, and leave whoever is waiting to pay for every single one. The narrowest measured value is one request a round, and that is still the directory that gets opened next — by [82](#82-what-changed-last-is-read-ahead-first) it is the one with the best prospect of that, rather than the one with the first name.
+
+**What `calibrate` does not set.** Not the depth: it is one because nobody is looking a level further down, and that hangs on the window that is open, not on the server. Not how many listings are held: that hangs on the account and on the memory of the machine. Not the threshold for probes: that hangs on the programs running on the machine, and its evidence is [#85](https://github.com/ernolf/WinDAV/issues/85).
+
+**What can go wrong.** A measured number goes stale because a server changes; it therefore carries the date it was found on and can be found again. A measurement that falls in a quiet minute caps too wide, and one in a busy minute too narrow; neither is worse than the number that is guessed today, and both are visible, because `calibrate` prints what it found.
+
+**What this does not decide.** Not how the measuring is done and how many requests may be in flight, which is [#43](https://github.com/ernolf/WinDAV/issues/43) and [75](#75-the-read-path-read-ahead-keep-attributes-briefly-and-let-the-server-set-the-width). Not the order, which is [82](#82-what-changed-last-is-read-ahead-first).
+
+Cost of reversal: small. One more value `calibrate` writes, and one switch it leaves alone while writing it.
+
+Not built.

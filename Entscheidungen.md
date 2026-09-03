@@ -87,6 +87,8 @@ Die Entwicklungssprache ist durchgehend Englisch — Quelltext, Kommentare, Beze
 - [79. Eine Anfrage, die schon unterwegs ist, wird abgewartet statt noch einmal gestellt](#79-eine-anfrage-die-schon-unterwegs-ist-wird-abgewartet-statt-noch-einmal-gestellt)
 - [80. Eine Frage nach einem einzelnen Namen wird im Mount beantwortet, nie auf der Leitung](#80-eine-frage-nach-einem-einzelnen-namen-wird-im-mount-beantwortet-nie-auf-der-leitung)
 - [81. Ein anderswo nicht gefundener Name kauft keine Auflistung](#81-ein-anderswo-nicht-gefundener-name-kauft-keine-auflistung)
+- [82. Was zuletzt geändert wurde, wird zuerst vorausgelesen](#82-was-zuletzt-geändert-wurde-wird-zuerst-vorausgelesen)
+- [83. `calibrate` setzt die Breite des Vorauslesens, es schaltet es nicht ab](#83-calibrate-setzt-die-breite-des-vorauslesens-es-schaltet-es-nicht-ab)
 
 ## 1. C# auf .NET 10
 
@@ -1229,4 +1231,50 @@ Vier Läufe an einem laufenden Mount am 2. und 3. September 2026 stellten zusamm
 
 Kosten einer Umkehr: gering. Eine Zählung von Namen in der Schicht, die Auflistungen hält, und ein Zweig vor der Auflistung, die [80](#80-eine-frage-nach-einem-einzelnen-namen-wird-im-mount-beantwortet-nie-auf-der-leitung) kauft.
 
-Nicht umgesetzt. Verzeichnet in [#86](https://github.com/ernolf/WinDAV/issues/86).
+Umgesetzt in [#87](https://github.com/ernolf/WinDAV/pull/87): `_nowhere`, das je Name zählt, in wie vielen Verzeichnissen er gefehlt hat, und `_burned`, das die Namen hält, die die Schwelle erreicht haben, beides im Arbeitsspeicher und beides so lange wie der Mount; `NameOf`, `Nowhere` und `Burned` als die drei Zugriffe darauf; der Zweig in `DirectoryCache.GetAsync`, der einen verbrannten Namen als abwesend beantwortet, bevor die Auflistung gekauft wird, die [80](#80-eine-frage-nach-einem-einzelnen-namen-wird-im-mount-beantwortet-nie-auf-der-leitung) sonst kauft, und `AroundAsync`, das dabei aufgelöst ist, weil `GetAsync` den Zweig nun selbst trägt; und `--probes <directories>` mit `WINDAV_PROBES`, in der Vorgabe eins und mit `off` wie die drei Optionen des Vorauslesens. Fünf Tests decken die Regel, das gehaltene Verzeichnis, den Namen, nach dem nirgends sonst gesucht wurde, die Schwelle zwei und `off`; 710 Tests grün. Der Live-Test, an dem die erste Fassung dieser Entscheidung gefallen war — eine fünf Ebenen tiefe Datei über ihren vollen Pfad geöffnet, ohne dass ein Fenster vor dem Mount stand —, findet die Datei und kostet dafür genau ein `PROPFIND`.
+
+## 82. Was zuletzt geändert wurde, wird zuerst vorausgelesen
+
+Zwei Läufe am 3. September 2026 mit derselben Arbeit — einen Ordner Musik in VLC öffnen, zwischen Titeln springen, danach in einem Film mehrmals vor und zurück —, einmal mit `--list-ahead off` und einmal, wie es eingestellt ist. Ohne Vorauslesen: 64 `PROPFIND`, 39 geöffnete Verzeichnisse, 2 davon ohne Wartezeit. Mit: 158 `PROPFIND` auf 142 Adressen, 50 geöffnete Verzeichnisse, 12 davon ohne Wartezeit. Die Wartezeit auf Fragen nach einem einzelnen Namen fiel von 9,1 auf 4,6 Sekunden. 94 zusätzliche Anfragen kauften zehn zusätzliche sofortige Öffnungen, und 92 der 142 aufgelisteten Verzeichnisse hat in beiden Läufen niemand je geöffnet.
+
+**Die Erstöffnungen, die warten mussten, blieben, wie sie waren:** 37 mit zusammen 7,6 Sekunden ohne, 38 mit zusammen 8,2 Sekunden mit Vorauslesen. Kein einziges Verzeichnis, das jemand öffnete, kam früher an, weil es vorausgelesen worden wäre — was es brachte, brachte es vollständig über die zwölf, die schon dalagen. Das Vorauslesen geht durch dasselbe Tor wie alles andere, und das lässt zwei Anfragen zugleich hinaus; ob die 0,6 Sekunden Unterschied die Plätze sind, die es genommen hat, oder Rauschen über 38 Öffnungen, sagt der Lauf nicht.
+
+**Daneben trifft nicht die Menge, sondern die Reihenfolge.** Eine Runde Vorauslesen darf 32 Anfragen, und was sie nicht schafft, wird fallen gelassen statt nachgeholt: Wenn ein Verzeichnis mehr Kinder hat, als eine Runde trägt, entscheidet allein die Reihenfolge in der Warteschlange, welche davon geholt werden. Und auch unterhalb dieser Grenze entscheidet sie, was zuerst da ist — bei zwei Anfragen zugleich und rund 200 Millisekunden je Anfrage ist eine volle Runde gut drei Sekunden lang, und wer in dieser Zeit einen Ordner öffnet, der hinten steht, hat für ihn bezahlt und wartet trotzdem. Eingereiht wird heute in der Reihenfolge, in der der Server die Einträge liefert, also nach ihren Namen, und der Name eines Ordners sagt über den, der ihn als Nächstes öffnet, nichts.
+
+**Die Zeit der letzten Änderung liegt schon da.** Jedes `PROPFIND` dieses Mounts verlangt `getlastmodified` mit, und die Angabe steht an jedem Eintrag einer Auflistung, bevor irgendetwas eingereiht wird. Nach ihr zu sortieren kostet keine Anfrage, keinen Speicher, den es nicht ohnehin gibt, und keine Runde. Es ist die einzige Verbesserung an dieser Stelle, die nichts kostet als die Sortierung selbst.
+
+**Verglichen wird nur unter Geschwistern.** Nextcloud reicht eine Änderung nach oben durch: `Propagator::propagateChange` setzt die `mtime` jedes Elternverzeichnisses auf den größeren der beiden Werte. Die letzte Änderung eines Ordners heißt dort also „wann zuletzt irgendwo darunter etwas geschehen ist" und nicht „wann zuletzt direkt darin". Über einen ganzen Baum hinweg wäre das unbrauchbar, weil jeder Ordner über einer Änderung frisch aussieht und die Wurzel immer die frischeste ist. Verglichen werden aber immer nur die Kinder eines Verzeichnisses miteinander, und dort ist genau das die richtige Auskunft: Von 28 Ordnern nebeneinander ist der interessant, unter dem zuletzt etwas passiert ist, gleich wie tief.
+
+**Wo nichts weitergereicht wird, taugt die Angabe weniger und schadet nicht.** Ein Server ohne diese Weitergabe meldet für ein Verzeichnis, wann zuletzt ein Eintrag darin angelegt oder gelöscht wurde; das ist ein schwächeres Signal, aber kein falsches. Und wo für ein Verzeichnis überhaupt keine Zeit kommt, bleibt die Reihenfolge, in der der Server geliefert hat. Die Regel darf nie davon abhängen, dass die Angabe da ist, und sie sortiert, was keine hat, ans Ende, ohne es wegzulassen.
+
+**Kein zweiter Schlüssel.** Der ETag liegt genauso frei daneben und trägt hier nichts: Er sagt, dass etwas anders ist, nie wann. Zwei ETags lassen sich vergleichen, aber nicht ordnen, und eine Reihenfolge ist genau das, was hier gebraucht wird.
+
+**Was schiefgehen kann.** In einem Baum, in dem sich seit Jahren nichts ändert, tragen alle Kinder dieselbe Zeit; dort sortiert die Regel nach nichts und ist weder besser noch schlechter als heute. Wer gezielt in ein altes Archiv geht, wird von ihr nicht bedient — sie ordnet nach dem, was der Baum zuletzt getan hat, und nicht nach dem, was ein Mensch vorhat. Und sie ändert nichts an der Menge: 92 unnötige Auflistungen bleiben 92, sie stehen nur weiter hinten. Das ist [83](#83-calibrate-setzt-die-breite-des-vorauslesens-es-schaltet-es-nicht-ab).
+
+**Was den Beleg bringt, und dass es ihn noch nicht gibt.** Ob „zuletzt geändert" auch „als Nächstes geöffnet" heißt, sagt keine der bisherigen Messungen; der Lauf um 15:05 hat 17 Verzeichnisse mit mehr als einem vorausgelesenen Kind und 135 Kinder darunter, aber nicht deren Zeiten, und nachträglich waren sie nicht zu beschaffen. Der Beleg kommt darum aus dem nächsten Lauf und ist dieselbe Zahl wie bisher: wie viele Verzeichnisse bei der ersten Öffnung schon dalagen, heute 12 von 50, bei gleicher Zahl von Anfragen. Steigt sie, trägt der Schlüssel; bleibt sie stehen, war es der falsche.
+
+**Was dies nicht entscheidet.** Nicht, wie viele Verzeichnisse eine Runde holen darf, das ist [83](#83-calibrate-setzt-die-breite-des-vorauslesens-es-schaltet-es-nicht-ab). Nicht die Tiefe, die eins ist und eins bleibt. Nicht, ob eine gehaltene Auflistung noch gilt, das ist [76](#76-auflistungen-werden-gehalten-ein-etag-sagt-ob-sie-noch-gelten-und-f5-wirft-sie-weg) über den ETag, der hier gerade nicht der Schlüssel ist.
+
+Kosten einer Umkehr: gering. Eine Sortierung vor dem Einreihen in `DirectoryCache.Queue`, und sonst nichts.
+
+Nicht umgesetzt.
+
+## 83. `calibrate` setzt die Breite des Vorauslesens, es schaltet es nicht ab
+
+Der Deckel ist da. `--list-ahead-requests` steht in der Vorgabe auf 32, weil das für [#27](https://github.com/ernolf/WinDAV/issues/27) vermessene Konto in keinem seiner Verzeichnisse mehr als 28 Unterordner hat; er zählt Anfragen und nie Einträge, weil die Breite eines Verzeichnisses etwa 0,7 Millisekunden je Eintrag kostet und eine Anfrage etwa 160. Er gilt je Runde, und eine Runde ist, was eine Auflistung anstößt, auf die jemand gewartet hat: Was sie nicht schafft, wird fallen gelassen und nicht nachgeholt, weil der Mensch bis dahin weitergegangen ist.
+
+**Die Vorgabe bleibt eine Zahl und wird keine Messung.** Ein Mount, der sich anders verhält, je nachdem ob jemand vorher gemessen hat, ist für den unvorhersagbar, der nie misst, und das sind die meisten. Die Vorgabe muss deshalb auf einem Server, über den nichts bekannt ist, niemandem weh tun, und 32 tut das: Ein Verzeichnis mit 32 Unterordnern kostet vorausgelesen 32 Anfragen und damit rund fünf Sekunden Rechenzeit auf dem Server, verteilt über die Zeit, in der ohnehin jemand liest. Das ist die Größenordnung, die ein Mensch mit einem Dateimanager ohne Vorauslesen auch erzeugt, nur früher.
+
+**`calibrate` verschiebt die Zahl, es entscheidet sie nicht.** [#43](https://github.com/ernolf/WinDAV/issues/43) misst am Server, wo er nicht mehr schneller wird, und schreibt das Ergebnis mit dem Datum zum Server statt zum Mount. Wo diese Grenze niedrig liegt, ist ein Vorauslesen, das dieselben Plätze im Tor beansprucht, teurer für den, der wartet, und die Runde wird schmaler; wo sie hoch liegt, wird sie breiter. Eine von Hand gesetzte Zahl schlägt die gemessene, wie überall sonst.
+
+**Abgeschaltet wird nichts von selbst.** `--list-ahead off` gibt es für den, der es will, und es ist der Weg, an dem die Messung dieser Entscheidung überhaupt hängt. Aber eine Messung, die es von sich aus abschaltet, nähme dem Mount seine Beschleunigung ausgerechnet dort, wo eine Auflistung am längsten dauert, und ließe den, der wartet, jede einzelne davon selbst bezahlen. Der schmalste gemessene Wert ist eine Anfrage je Runde, und das ist noch immer das Verzeichnis, das als Nächstes geöffnet wird — nach [82](#82-was-zuletzt-geändert-wurde-wird-zuerst-vorausgelesen) ist es das mit der besten Aussicht darauf und nicht das mit dem ersten Namen.
+
+**Was `calibrate` nicht setzt.** Nicht die Tiefe: Sie ist eins, weil eine Ebene tiefer niemand hinsieht, und das hängt am geöffneten Fenster und nicht am Server. Nicht, wie viele Auflistungen gehalten werden: Das hängt am Konto und am Arbeitsspeicher des Rechners. Nicht die Schwelle für Sonden: Die hängt an den Programmen, die auf dem Rechner laufen, und ihr Beleg ist [#85](https://github.com/ernolf/WinDAV/issues/85).
+
+**Was schiefgehen kann.** Eine gemessene Zahl veraltet, weil ein Server sich ändert; sie trägt darum das Datum, an dem sie gefunden wurde, und lässt sich neu finden. Eine Messung, die in eine ruhige Minute fällt, deckelt zu weit, und eine in eine ausgelastete zu eng; beides ist nicht schlimmer als die Zahl, die heute geraten ist, und beides ist sichtbar, weil `calibrate` ausdruckt, was es gefunden hat.
+
+**Was dies nicht entscheidet.** Nicht, wie gemessen wird und wie viele Anfragen gleichzeitig unterwegs sein dürfen, das ist [#43](https://github.com/ernolf/WinDAV/issues/43) und [75](#75-der-lesepfad-im-voraus-lesen-attribute-kurz-halten-und-die-breite-vom-server-bestimmen-lassen). Nicht die Reihenfolge, das ist [82](#82-was-zuletzt-geändert-wurde-wird-zuerst-vorausgelesen).
+
+Kosten einer Umkehr: gering. Ein Wert mehr, den `calibrate` schreibt, und ein Schalter, den es dabei nicht anfasst.
+
+Nicht umgesetzt.
