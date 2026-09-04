@@ -29,9 +29,9 @@ Dieses Dokument ist die deutsche Fassung; maßgeblich ist `Repository-Decisions`
 
 Entschieden nach Zahlen, nicht nach Geschmack:
 
-- Für **öffentliche** Repositories sind die Standard-Runner kostenlos, ohne Deckel.
-- Im kostenlosen Plan bekommt ein **privates** Repository 2000 Minuten im Monat, und **Windows-Runner zählen doppelt**. Ein Windows-Projekt mit CI, CodeQL und wöchentlichem Zeitplan ist damit schnell durch.
-- **CodeQL und Code Scanning sind für private Repositories ein kostenpflichtiges Advanced-Security-Feature** und für öffentliche kostenlos. Das war das entscheidende Argument.
+- Für öffentliche Repositories sind die Standard-Runner kostenlos, ohne Deckel.
+- Im kostenlosen Plan bekommt ein privates Repository 2000 Minuten im Monat, und Windows-Runner zählen doppelt. Ein Windows-Projekt mit CI, CodeQL und wöchentlichem Zeitplan ist damit schnell durch.
+- CodeQL und Code Scanning sind für private Repositories ein kostenpflichtiges Advanced-Security-Feature und für öffentliche kostenlos. Das war das entscheidende Argument.
 
 Öffentlich zu privat ist umkehrbar, anders als bei einem Gist. Was nicht höflich ist, ist die Historie umzuschreiben, nachdem die ersten Klone existieren.
 
@@ -61,7 +61,7 @@ Im Baum vor den Pull Requests ([`65a9b8c`](https://github.com/ernolf/WinDAV/comm
 
 ## R4. Erst Code und Tests, dann CI
 
-Ein Testlauf **ganz ohne Tests** endet unter Microsoft.Testing.Platform mit **Exitcode 8**, und das lässt sich nicht unterdrücken — auch `--minimum-expected-tests 0` ändert daran nichts. Statt das Tor aufzuweichen, wurde die Reihenfolge getauscht: erst echter Code mit seinen Tests, dann die CI, die sofort etwas zu prüfen hat.
+Ein Testlauf ganz ohne Tests endet unter Microsoft.Testing.Platform mit Exitcode 8, und das lässt sich nicht unterdrücken — auch `--minimum-expected-tests 0` ändert daran nichts. Statt das Tor aufzuweichen, wurde die Reihenfolge getauscht: erst echter Code mit seinen Tests, dann die CI, die sofort etwas zu prüfen hat.
 
 Das ist kein Umweg. Es ist der Grund, warum das Test-Tor nicht grün werden kann, indem es nichts zu testen gibt.
 
@@ -96,11 +96,11 @@ SPDX-FileCopyrightText: 2026 [ernolf] Raphael Gradenwitz <raphael.gradenwitz@goo
 
 Niemals auf das Handle allein verkürzt. Der GPG-Schlüssel, der die Commits signiert, trägt dieselbe Form.
 
-In den **Build-Metadaten** — `Company`, `Authors`, `Copyright`, die in jeder `.dll` und in `windav.exe` landen — steht der Name ohne die Adresse. Die Adresse steht nur dort, wo SPDX danach fragt.
+In den Build-Metadaten — `Company`, `Authors`, `Copyright`, die in jeder `.dll` und in `windav.exe` landen — steht der Name ohne die Adresse. Die Adresse steht nur dort, wo SPDX danach fragt.
 
 Angewandt an dreizehn Stellen: elf Dateiköpfe, `REUSE.toml` und `ProductVendor` in `Directory.Build.props`.
 
-**Eine Ausnahme seit [R11](#r11-ncmake-pflegt-die-workflows):** die `.license`-Datei neben der Workflow-Sperre trägt den Namen ohne Adresse. Diese Datei wird von ncmake erzeugt, und eine Korrektur von Hand hielte nur bis zum nächsten Lauf des Updaters.
+Eine Ausnahme seit [R11](#r11-ncmake-pflegt-die-workflows): die `.license`-Datei neben der Workflow-Sperre trägt den Namen ohne Adresse. Diese Datei wird von ncmake erzeugt, und eine Korrektur von Hand hielte nur bis zum nächsten Lauf des Updaters.
 
 Kosten der Umkehr: ein Umbenennungs-Commit über jede Datei, dazu ein neuer Schlüssel.
 
@@ -108,13 +108,13 @@ Im Baum vor den Pull Requests ([`573c3c1`](https://github.com/ernolf/WinDAV/comm
 
 ## R7. Ein Prüfschritt für den Copyright-Halter
 
-Die REUSE-Prüfung stellt nur fest, **dass** eine Copyright-Zeile existiert, nicht **welchen Namen** sie trägt — ein verkürzter Halter kommt grün durch. Also bekam `reuse.yml` einen zusätzlichen Schritt, der jede SPDX-Zeile durchsucht und bei allem fehlschlägt, was nicht exakt die Zeichenkette aus [R6](#r6-der-copyright-halter-wird-ausgeschrieben) ist.
+Die REUSE-Prüfung stellt nur fest, dass eine Copyright-Zeile existiert, nicht welchen Namen sie trägt — ein verkürzter Halter kommt grün durch. Also bekam `reuse.yml` einen zusätzlichen Schritt, der jede SPDX-Zeile durchsucht und bei allem fehlschlägt, was nicht exakt die Zeichenkette aus [R6](#r6-der-copyright-halter-wird-ausgeschrieben) ist.
 
 Die Zeichenklasse `[T]` im Muster ist das, was den Schritt daran hindert, seine eigene Quellzeile als Verstoß zu finden. Dreimal trocken durchgespielt, bevor er hineinkam: der aktuelle Baum grün, eine simulierte kurze Zeile gefangen, und `reuse.yml` findet nichts außer seinem eigenen korrekten Kopf.
 
 Kosten der Umkehr: keine, und sie wurde tatsächlich vollzogen.
 
-**Abgelöst durch [R11](#r11-ncmake-pflegt-die-workflows).** `reuse.yml` ist ab [#2](https://github.com/ernolf/WinDAV/pull/2) eine verwaltete Datei, und ein handgeschriebener Schritt in einer verwalteten Datei überlebt nur bis zum Lauf des Updaters. Nichts im Repository prüft jetzt noch, *welchen* Namen eine Copyright-Zeile trägt.
+Abgelöst durch [R11](#r11-ncmake-pflegt-die-workflows). `reuse.yml` ist ab [#2](https://github.com/ernolf/WinDAV/pull/2) eine verwaltete Datei, und ein handgeschriebener Schritt in einer verwalteten Datei überlebt nur bis zum Lauf des Updaters. Nichts im Repository prüft jetzt noch, *welchen* Namen eine Copyright-Zeile trägt.
 
 Im Baum vor den Pull Requests ([`573c3c1`](https://github.com/ernolf/WinDAV/commit/573c3c1292cc7c5fdc512b2c49cbe8ba83f16a6d)), wieder entfernt in [#2](https://github.com/ernolf/WinDAV/pull/2).
 
@@ -126,7 +126,7 @@ Ohne Auswirkung auf die Arbeit: Pull Requests lassen sich ohnehin nicht abschalt
 
 Kosten der Umkehr: drei Schalter in den Einstellungen.
 
-**Abgelöst am 28.08.2026.** Issues und Wiki sind an und in Gebrauch — elf Labels auf zwei Achsen, fünf Meilensteine nach Lieferergebnis, und dieses Wiki. Projects bleibt aus, und zwar nicht mehr vorläufig: ein Projektboard liegt außerhalb des Repositories, ist standardmäßig privat, und ein leeres Board liest sich von außen wie ein aufgegebenes Vorhaben.
+Abgelöst am 28.08.2026. Issues und Wiki sind an und in Gebrauch — elf Labels auf zwei Achsen, fünf Meilensteine nach Lieferergebnis, und dieses Wiki. Projects bleibt aus, und zwar nicht mehr vorläufig: ein Projektboard liegt außerhalb des Repositories, ist standardmäßig privat, und ein leeres Board liest sich von außen wie ein aufgegebenes Vorhaben.
 
 In den Repository-Einstellungen gesetzt; im Baum steht davon nichts.
 
@@ -134,20 +134,20 @@ In den Repository-Einstellungen gesetzt; im Baum steht davon nichts.
 
 Jede Änderung geht durch einen Pull Request; direkte Pushes auf `main` sind blockiert.
 
-Der ausschlaggebende Grund ist die **DCO-App**: sie betrachtet Pull Requests und sonst nichts. Ein direkter Push auf `main` erzeugt keinen Pull Request und damit keine Prüfung — die App sieht dort schlicht nichts. Ohne die Pflicht bliebe als Sign-off-Wächter nur der Hook in `.git/config`, der nicht versioniert ist. Genau diese Lücke soll die App schließen.
+Der ausschlaggebende Grund ist die DCO-App: sie betrachtet Pull Requests und sonst nichts. Ein direkter Push auf `main` erzeugt keinen Pull Request und damit keine Prüfung — die App sieht dort schlicht nichts. Ohne die Pflicht bliebe als Sign-off-Wächter nur der Hook in `.git/config`, der nicht versioniert ist. Genau diese Lücke soll die App schließen.
 
-Dazu kommt: CI auf einen Push nach `main` läuft **zu spät**. Sie läuft, aber der Commit ist schon drin; wird sie rot, bleibt der kaputte Zustand in der Historie. Bei einem Pull Request wird zuerst das Merge-Ergebnis geprüft. Und der Text eines Pull Requests hat Platz für das *Warum*, für die Alternativen und für das Verworfene — die Commit-Message sagt kurz das *Was*.
+Dazu kommt: CI auf einen Push nach `main` läuft zu spät. Sie läuft, aber der Commit ist schon drin; wird sie rot, bleibt der kaputte Zustand in der Historie. Bei einem Pull Request wird zuerst das Merge-Ergebnis geprüft. Und der Text eines Pull Requests hat Platz für das *Warum*, für die Alternativen und für das Verworfene — die Commit-Message sagt kurz das *Was*.
 
 Das Ruleset wird unter *Settings ▸ Rules ▸ Rulesets ▸ New ruleset ▸ Import a ruleset* importiert und enthält:
 
 - `deletion` und `non_fast_forward` — `main` kann nicht gelöscht und nicht force-gepusht werden
 - `required_signatures` — jeder Commit braucht eine gültige Signatur
-- `pull_request` mit `required_approving_review_count: 0` — **wichtig**, denn den eigenen Pull Request kann man nicht freigeben; bei 1 wäre das Repository gegen seinen einzigen Mitwirkenden verriegelt
+- `pull_request` mit `required_approving_review_count: 0` — wichtig, denn den eigenen Pull Request kann man nicht freigeben; bei 1 wäre das Repository gegen seinen einzigen Mitwirkenden verriegelt
 - `bypass_actors: []` — keine Ausnahmen. Der Eigentümer kann das Ruleset jederzeit deaktivieren, aussperren kann man sich also nicht.
 
-**Bewusst nicht gesetzt:** *Require branches to be up to date before merging*. Es erzwänge vor jedem Merge eine Aktualisierung, und GitHubs Schaltfläche „Update with rebase" erzeugt **unsignierte** Commits, die dann an `required_signatures` scheitern. Ein Rebase gehört auf die lokale Maschine.
+Bewusst nicht gesetzt: *Require branches to be up to date before merging*. Es erzwänge vor jedem Merge eine Aktualisierung, und GitHubs Schaltfläche „Update with rebase" erzeugt unsignierte Commits, die dann an `required_signatures` scheitern. Ein Rebase gehört auf die lokale Maschine.
 
-Zwei Dinge, die man wissen sollte, beide gefunden und nicht angenommen. Die verlangten Checks heißen nach dem **Job**, nicht nach dem Workflow; die Namen müssen also von einem echten Lauf abgelesen und nicht geraten werden — ein verlangter Check unter falschem Namen wird nie gemeldet und parkt den Pull Request auf ewig auf *Expected — Waiting for status to be reported*. Und GitHub setzt beim Import von sich aus `require_extra_approval_for_unattributed_changes: true`; zusammen mit `required_approving_review_count: 0` ist das ein Kandidat dafür, dass ein Pull Request auf eine Freigabe wartet, die niemand geben kann. Erster Verdacht, falls einer je grundlos hängt.
+Zwei Eigenheiten, beide gefunden und nicht angenommen. Die verlangten Checks heißen nach dem Job, nicht nach dem Workflow; die Namen müssen also von einem echten Lauf abgelesen und nicht geraten werden — ein verlangter Check unter falschem Namen wird nie gemeldet und parkt den Pull Request auf ewig auf *Expected — Waiting for status to be reported*. Und GitHub setzt beim Import von sich aus `require_extra_approval_for_unattributed_changes: true`; zusammen mit `required_approving_review_count: 0` ist das ein Kandidat dafür, dass ein Pull Request auf eine Freigabe wartet, die niemand geben kann.
 
 Kosten der Umkehr: eine Änderung in den Einstellungen, und jede Zusicherung von oben auf einmal.
 
@@ -157,15 +157,15 @@ In den Repository-Einstellungen gesetzt; im Baum steht davon nichts.
 
 `squash` und `merge` sind erlaubt, `rebase` nicht. Welches von beiden, wird pro Pull Request entschieden.
 
-**Squash — für Pull Requests mit einem einzigen Commit.** GitHub signiert den Squash-Commit mit dem eigenen Schlüssel, er ist also `verified`; die eigene GPG-Signatur auf dem Quell-Commit geht dabei verloren. Das ist der akzeptierte Preis. Dafür: ein Pull Request wird auf `main` zu genau **einem** Commit statt zu einem Commit plus Merge-Commit; GitHub schreibt die PR-Nummer in die Message, die Historie verlinkt also mit einem Klick zurück; und der Quell-Commit behält seine eigene Signatur im Pull Request.
+Squash — für Pull Requests mit einem einzigen Commit. GitHub signiert den Squash-Commit mit dem eigenen Schlüssel, er ist also `verified`; die eigene GPG-Signatur auf dem Quell-Commit geht dabei verloren. Das ist der akzeptierte Preis. Dafür: ein Pull Request wird auf `main` zu genau einem Commit statt zu einem Commit plus Merge-Commit; GitHub schreibt die PR-Nummer in die Message, die Historie verlinkt also mit einem Klick zurück; und der Quell-Commit behält seine eigene Signatur im Pull Request.
 
-**Merge-Commit — für Pull Requests mit mehreren Commits.** Hier wiegt schwerer, dass jeder einzelne Commit unter der **eigenen** Signatur auf `main` ankommt. Ein Squash verschmölze mehrere getrennte Schritte zu einem und ersetzte jede Signatur durch die von GitHub.
+Merge-Commit — für Pull Requests mit mehreren Commits. Hier wiegt schwerer, dass jeder einzelne Commit unter der eigenen Signatur auf `main` ankommt. Ein Squash verschmölze mehrere getrennte Schritte zu einem und ersetzte jede Signatur durch die von GitHub.
 
-**Rebase bleibt aus.** GitHubs Rebase erzeugt unsignierte Commits — bei `required_signatures` genau der Fall, der nicht eintreten darf.
+Rebase bleibt aus. GitHubs Rebase erzeugt unsignierte Commits — bei `required_signatures` genau der Fall, der nicht eintreten darf.
 
-Eine Folge für den PR-Titel: bei einem Squash macht GitHub den **Titel** zur Commit-Message auf `main`. Der Titel selbst muss also Conventional Commits folgen — `feat: read the RFC 4918 properties into typed values`, kein Prosasatz. Ein schön formulierter Titel landete sonst dauerhaft in der Historie und bräche die Konvention genau dort, wo sie zählt.
+Eine Folge für den PR-Titel: bei einem Squash macht GitHub den Titel zur Commit-Message auf `main`. Der Titel selbst muss also Conventional Commits folgen — `feat: read the RFC 4918 properties into typed values`, kein Prosasatz. Ein schön formulierter Titel landete sonst dauerhaft in der Historie und bräche die Konvention genau dort, wo sie zählt.
 
-Zum Vergleich, weil die Frage aufkommt: bei `nextcloud/server` veraltet praktisch jeder Branch binnen Minuten, und sie aktualisieren ihn im Browser ohne Signaturärger. Nachgefragt statt geraten — `gh api repos/nextcloud/server/rules/branches/master` führt `required_signatures` nicht auf. Sie verlangen DCO-Sign-off, keine GPG-Signatur; eine Stichprobe der letzten zwanzig Commits fand neun schlicht unsigniert. Es gibt dort also keinen Kniff zum Abschauen: bei ihnen darf ein Commit unsigniert sein, weshalb der Rebase im Browser gar nicht auffällt.
+Bei `nextcloud/server` fällt der Rebase im Browser nicht auf, weil dort `required_signatures` nicht gesetzt ist: verlangt wird DCO-Sign-off und keine GPG-Signatur. Ein Kniff zum Abschauen ist das nicht.
 
 Kosten der Umkehr: eine Änderung in den Einstellungen; die Historie behält die Form, die sie schon hat.
 
@@ -186,13 +186,13 @@ Vier Workflows werden davon verwaltet:
 
 `branch-cleanup.yml` ist das mitreisende Gegenstück zur Repository-Einstellung *Automatically delete head branches*: die Einstellung muss ein Admin pro Repository vornehmen, der Workflow kommt mit dem Repository mit. Die Einstellung bleibt aus, und der Workflow räumt auf.
 
-**Die Vorlage ersetzt das handgeschriebene `reuse.yml`, und der Prüfschritt aus [R7](#r7-ein-prüfschritt-für-den-copyright-halter) geht damit weg.** Das entscheidet der Mechanismus: `.ncmake-workflows.json` hält je verwaltetem Workflow einen Hash, und was abweicht, wird beim nächsten Lauf zurückgesetzt. Ein handgeschriebener Schritt in einer verwalteten Datei hätte also nur bis dahin gehalten. Die Alternative wäre gewesen, `reuse.yml` unverwaltet zu lassen und die Action-Digests auf ewig von Hand zu pflegen — genau die Arbeit, die ncmake abnimmt.
+Die Vorlage ersetzt das handgeschriebene `reuse.yml`, und der Prüfschritt aus [R7](#r7-ein-prüfschritt-für-den-copyright-halter) geht damit weg. Das entscheidet der Mechanismus: `.ncmake-workflows.json` hält je verwaltetem Workflow einen Hash, und was abweicht, wird beim nächsten Lauf zurückgesetzt. Ein handgeschriebener Schritt in einer verwalteten Datei hätte also nur bis dahin gehalten. Die Alternative wäre gewesen, `reuse.yml` unverwaltet zu lassen und die Action-Digests auf ewig von Hand zu pflegen — genau die Arbeit, die ncmake abnimmt.
 
 Der Prüfschritt wäre an drei Stellen kollidiert. Zwei davon lösen sich mit ihm auf:
 
-1. **Fremdes Copyright.** `block-unconventional-commits.yml` kommt aus der Organisationsvorlage von Nextcloud und trägt `2024 Nextcloud GmbH and Nextcloud contributors`. Das ist so richtig und braucht jetzt keine Ausnahme.
-2. **Ein verkürzter eigener Halter.** ncmake legt neben der erzeugten `.ncmake-workflows.json` eine `.license`-Datei an, weil JSON keinen Platz für einen Kopf hat, und nennt den Halter ohne Adresse. Die Vorkehrung dafür — `wf_lock_copyright` aus `mk/workflows.mk`, gesetzt in einer Datei, die über `-include ncmake.mk` hereinkommt — wird nicht gebraucht; dieses Repository hat kein `ncmake.mk`.
-3. **Fehlende Lizenztexte.** Diese Stelle bleibt, unabhängig vom Prüfschritt. Der Bootstrap ist MIT, die erzeugte `.license` ist CC0-1.0, das Repository selbst GPL-3.0-or-later. REUSE will den Text jeder benutzten Lizenz — und meldet eine Lizenz, die **niemand** benutzt, genauso laut. `MIT.txt` und `CC0-1.0.txt` mussten deshalb zusammen mit Makefile und Sperre ankommen.
+1. Fremdes Copyright. `block-unconventional-commits.yml` kommt aus der Organisationsvorlage von Nextcloud und trägt `2024 Nextcloud GmbH and Nextcloud contributors`. Das ist so richtig und braucht jetzt keine Ausnahme.
+2. Ein verkürzter eigener Halter. ncmake legt neben der erzeugten `.ncmake-workflows.json` eine `.license`-Datei an, weil JSON keinen Platz für einen Kopf hat, und nennt den Halter ohne Adresse. Die Vorkehrung dafür — `wf_lock_copyright` aus `mk/workflows.mk`, gesetzt in einer Datei, die über `-include ncmake.mk` hereinkommt — wird nicht gebraucht; dieses Repository hat kein `ncmake.mk`.
+3. Fehlende Lizenztexte. Diese Stelle bleibt, unabhängig vom Prüfschritt. Der Bootstrap ist MIT, die erzeugte `.license` ist CC0-1.0, das Repository selbst GPL-3.0-or-later. REUSE will den Text jeder benutzten Lizenz — und meldet eine Lizenz, die niemand benutzt, genauso laut. `MIT.txt` und `CC0-1.0.txt` mussten deshalb zusammen mit Makefile und Sperre ankommen.
 
 Eine Nachwirkung für [R9](#r9-branch-schutz-und-pr-pflicht): der verlangte Check aus `reuse.yml` heißt seitdem `reuse-compliance-check` und nicht mehr `Check licence headers`. Die Organisationsvorlage gibt dem Job kein `name:`, also nimmt GitHub den Bezeichner des Jobs.
 
