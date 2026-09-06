@@ -90,6 +90,7 @@ Die Entwicklungssprache ist durchgehend Englisch — Quelltext, Kommentare, Beze
 - [82. Was zuletzt geändert wurde, wird zuerst vorausgelesen](#82-was-zuletzt-geändert-wurde-wird-zuerst-vorausgelesen)
 - [83. calibrate setzt die Breite des Vorauslesens, es schaltet es nicht ab](#83-calibrate-setzt-die-breite-des-vorauslesens-es-schaltet-es-nicht-ab)
 - [84. Der Mount meldet, wer ihn durchlaufen hat und was die Shell registriert hat](#84-der-mount-meldet-wer-ihn-durchlaufen-hat-und-was-die-shell-registriert-hat)
+- [85. Der Mount sagt, dass die Groß-/Kleinschreibung zählt, weil sie es tut](#85-der-mount-sagt-dass-die-groß-kleinschreibung-zählt-weil-sie-es-tut)
 
 ## 1. C# auf .NET 10
 
@@ -1123,3 +1124,21 @@ Der Mount ändert daran nichts. Ein Overlay-Handler gehört dem Programm, das ih
 Kosten der Umkehr: gering. Ein Leser für die Registry, ein Zähler am `Open`, eine Zahl mehr in einer Buchführung, die es schon gibt, und ein Block dort geschrieben, wo der Mount ohnehin schreibt, dass er heruntergeht.
 
 Umgesetzt in [#91](https://github.com/ernolf/WinDAV/pull/91): `OpenTally`, `DirectoryCache.Absences()`, `ShellOverlays` und `MountReport`, den `WinDavFileSystem` auf der Stufe Information schreibt, wenn der Mount heruntergeht. Nach dem urhebenden Prozess wird an genau einer Stelle gefragt, im `Open`, über eine Naht, die 0 antwortet, wo WinFsps native Bibliothek nicht geladen werden kann — ohne sie stürbe jeder Test auf einem Runner ohne Treiber. Ein verwalteter Handler wird unter der Assembly aus `CodeBase` gemeldet statt unter dem `mscoree.dll`-Shim, der ihm Microsofts Namen gäbe.
+
+## 85. Der Mount sagt, dass die Groß-/Kleinschreibung zählt, weil sie es tut
+
+Der Mount sagte WinFsp `CaseSensitiveSearch = false`, und das ist eine Behauptung über das Volume: auf diesem Laufwerk sind zwei Namen, die sich nur in der Schreibweise unterscheiden, ein Name. `C:` ist ein solches Laufwerk, Windows glaubt die Behauptung, und jedes Programm unter Windows ist auf die Annahme geschrieben, dass sie gilt.
+
+Darunter hielt sie niemand ein. Ein Pfad geht an den Anbieter, wie er ankam, und unverändert in die Anfrage-URL, also antwortete `Documents/Readme.md` mit `207` und `Documents/README.MD` mit `404`. `Test-Path` sagte für die eine Schreibweise `True` und für die andere `False`, für das, was das Volume eben noch eine Datei genannt hatte. Das ist keine Suche, die irgendwo bloß falsch liegt; das ist ein Volume, das seiner eigenen Behauptung widerspricht.
+
+Die Behauptung wird deshalb zurückgezogen: `CaseSensitiveSearch = true`. `CasePreservedNames` bleibt wahr, was es immer war — die Schreibweise eines Namens bleibt so oder so erhalten.
+
+Der andere Weg wäre gewesen, das Versprechen zu halten: einen Namen, der fehlgeht, ohne Rücksicht auf die Schreibweise gegen die Auflistung seines Elternteils aufzulösen und die Schreibweise des Servers durch jede Methode des Anbieters weiterzutragen, damit auch Öffnen und Lesen die gefundene Datei treffen. Wo eine Auflistung gehalten wird, kostet das nichts, und seit [76](#76-auflistungen-werden-gehalten-und-ein-collection-etag-sagt-ob-sie-noch-gelten) wird sie das meistens. Er wurde aus zwei Gründen nicht genommen.
+
+Der erste: er lässt sich nicht zu Ende gehen. Zwei Einträge, die sich nur in der Schreibweise unterscheiden, gibt es auf dem Server, und sie können zugleich in einem Verzeichnis liegen; genau das ist ein Speicher, in dem die Schreibweise zählt. Eine Auflösung hat dann keine Antwort, die nicht willkürlich wäre, und der eine Fall, für den ein Volume ohne Rücksicht auf die Schreibweise da ist, ist der, an dem sie scheitert. Nextclouds eigener Desktop-Client steht an derselben Wand und gibt das Problem an den Benutzer zurück — er meldet einen Case-Clash und bittet ums Umbenennen, und das über Jahre offener Anfragen hinweg ([desktop#5099](https://github.com/nextcloud/desktop/issues/5099), [desktop#8952](https://github.com/nextcloud/desktop/issues/8952)). Ein Mount, der beide Dateien zeigt, steht besser da als der Client, der eine davon verliert.
+
+Der zweite: die Kosten, die den Defekt dringlich machten, sind schon weg. Programme, die dem Versprechen glaubten, fragten nach jedem Eintrag ein zweites Mal in Großschreibung, und jede dieser Fragen war eine Anfrage: ein Verzeichnis mit 142 Einträgen brauchte 20,7 s statt 272 ms. Seit [81](#81-ein-name-der-überall-fehlt-kauft-keine-auflistung) widerlegt die gehaltene Auflistung diese Namen, und sie verlassen die Maschine nicht mehr. Vom Defekt blieb allein die falsche Antwort, und die falsche Antwort ist das, was das Zurückziehen beseitigt.
+
+Was es den Benutzer kostet: ein Programm, das für `C:` geschrieben ist, kann sich jetzt an einem Laufwerk stoßen, das nicht `C:` ist. Das ist die Wahrheit über den Speicher, und ein Mount ist nicht der Ort, eine andere zu erfinden.
+
+Kosten der Umkehr: eine Zeile, zuzüglich dessen, was eine Auflösung bräuchte, sollte das Versprechen doch einmal gehalten werden. Nichts sonst baut darauf: Namen werden weiter unten überall ordinal verglichen, was [81](#81-ein-name-der-überall-fehlt-kauft-keine-auflistung) bereits geregelt hat und was diese Entscheidung unangetastet lässt.

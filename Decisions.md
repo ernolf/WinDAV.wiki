@@ -90,6 +90,7 @@ The project language is English throughout — source, comments, identifiers, co
 - [82. What changed last is read ahead first](#82-what-changed-last-is-read-ahead-first)
 - [83. calibrate sets the width of reading ahead, it does not switch it off](#83-calibrate-sets-the-width-of-reading-ahead-it-does-not-switch-it-off)
 - [84. The mount reports who walked it and what the shell has registered](#84-the-mount-reports-who-walked-it-and-what-the-shell-has-registered)
+- [85. The mount says the case matters, because it does](#85-the-mount-says-the-case-matters-because-it-does)
 
 ## 1. C# on .NET 10
 
@@ -1123,3 +1124,21 @@ The mount changes none of it. An overlay handler belongs to the program that ins
 Cost of reversal: small. A reader for the registry, a counter at `Open`, one more figure in bookkeeping that already exists, and one block written where the mount already writes that it is coming down.
 
 Built in [#91](https://github.com/ernolf/WinDAV/pull/91): `OpenTally`, `DirectoryCache.Absences()`, `ShellOverlays` and `MountReport`, which `WinDavFileSystem` writes at information level when the mount comes down. The originating process is asked for in exactly one place, in `Open`, through a seam that answers 0 where WinFsp's native library cannot be loaded, without which every test on a runner with no driver would fail. A managed handler is reported under the assembly from `CodeBase` rather than under the `mscoree.dll` shim that would give it Microsoft's name.
+
+## 85. The mount says the case matters, because it does
+
+The mount told WinFsp `CaseSensitiveSearch = false`, which is a claim about the volume: on this drive, two names differing only in case are one name. `C:` is such a drive, Windows believes the claim, and every program on Windows is written on the assumption that it holds.
+
+Nothing underneath kept it. A path goes to the provider as it arrived and into the request URL unchanged, so `Documents/Readme.md` answered `207` and `Documents/README.MD` answered `404`. `Test-Path` said `True` for one spelling and `False` for the other, for what the volume had just called one file. That is not a lookup that is merely wrong somewhere; it is a volume contradicting its own claim.
+
+The claim is therefore withdrawn: `CaseSensitiveSearch = true`. `CasePreservedNames` stays true, which it always was — names keep their spelling either way.
+
+The other way out was to keep the promise: resolve a name that misses against the listing of its parent without regard to case, and carry the server's spelling on through every method of the provider so that opening and reading reach the file that was found. Where a listing is held it costs nothing, and since [76](#76-listings-are-held-and-a-collection-etag-says-whether-they-still-hold) a listing usually is. It was not taken, for two reasons.
+
+The first is that it cannot be finished. Two entries that differ only in case exist on the server and can be in one directory at once; that is what a case-sensitive store is. A resolution then has no answer it could give that is not arbitrary, and the one case a case-insensitive volume exists to handle is the one it fails. Nextcloud's own desktop client stands at that same wall and hands the problem back to the user — it reports a case clash and asks for a rename, and has done so through years of open requests ([desktop#5099](https://github.com/nextcloud/desktop/issues/5099), [desktop#8952](https://github.com/nextcloud/desktop/issues/8952)). A mount that shows both files is doing better than the client that loses one.
+
+The second is that the cost that made the defect urgent is already gone. Programs that believed the promise asked about every entry a second time in upper case, and each of those was a request: a directory of 142 entries took 20.7s instead of 272ms. Since [81](#81-a-name-that-is-missing-everywhere-buys-no-listing) those names are refuted by the listing that is held and never leave the machine. What was left of the defect was the wrong answer alone, and the wrong answer is what withdrawing the claim removes.
+
+What it costs the user is that a program written for `C:` may now be surprised by a drive that is not `C:`. That is the truth about the store, and a mount is not the place to invent a different one.
+
+Cost of reversal: one line, plus whatever a resolution would need if the promise were ever to be kept after all. Nothing else is built on it: names are compared ordinally everywhere below, which [81](#81-a-name-that-is-missing-everywhere-buys-no-listing) already settled and which this decision leaves untouched.
