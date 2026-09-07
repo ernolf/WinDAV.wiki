@@ -1068,13 +1068,13 @@ Where a question falls does not tell a probe from an open. A file five levels de
 
 So a name missing from as many directories as `--probes` says is burned, and a question about it in a directory nothing has listed is answered as absent and buys no listing. A held directory answers out of its listing as before, burned name included, and every other name buys the listing around it, which is 80 unchanged. The default is one directory; anything higher is a guess until a mount can report which names it burned and what each of them cost, which is [#85](https://github.com/ernolf/WinDAV/issues/85).
 
-The count is kept in memory for the life of the mount. Nothing goes to disk, a restart clears it, and relearning is free because probing programs probe constantly. It counts the directories a name was missing from and holds no answer about a path, so [77](#77-a-held-listing-also-answers-what-is-not-in-it) still holds.
+The count is kept in memory for the life of the mount, and a name is taken out of it where something turns up at that path. Nothing goes to disk, a restart clears it, and relearning is free because probing programs probe constantly. It counts the directories a name was missing from and holds no answer about a path, so [77](#77-a-held-listing-also-answers-what-is-not-in-it) still holds.
 
 The risk: a program looking for a burned name in a directory nothing has listed is told it is not there. A held directory is never affected, and `--probes off` removes the rule.
 
 Cost of reversal: small. A count of names in the layer that holds listings, and one branch in front of the listing 80 buys.
 
-Built in [#87](https://github.com/ernolf/WinDAV/pull/87): `_nowhere`, counting per name the directories it was missing from, and `_burned`, holding the names that reached the threshold, both in memory for the life of the mount; the branch in `DirectoryCache.GetAsync` that answers a burned name as absent before buying a listing, which dissolved `AroundAsync`; and `--probes <directories>` with `WINDAV_PROBES`.
+Built in [#87](https://github.com/ernolf/WinDAV/pull/87): `_nowhere`, counting per name the directories it was missing from, and `_burned`, holding the names that reached the threshold, both in memory for the life of the mount; the branch in `DirectoryCache.GetAsync` that answers a burned name as absent before buying a listing, which dissolved `AroundAsync`; and `--probes <directories>` with `WINDAV_PROBES`. A name is taken out of both again where something turns up at that path, which is [#110](https://github.com/ernolf/WinDAV/issues/110): the burn was only ever added to, so a name burned in twenty other directories decided the one the file was in, and with writing that is a file the mount put there itself.
 
 ## 82. What changed last is read ahead first
 
