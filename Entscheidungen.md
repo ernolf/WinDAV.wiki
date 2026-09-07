@@ -91,6 +91,7 @@ Die Entwicklungssprache ist durchgehend Englisch — Quelltext, Kommentare, Beze
 - [83. calibrate setzt die Breite des Vorauslesens, es schaltet es nicht ab](#83-calibrate-setzt-die-breite-des-vorauslesens-es-schaltet-es-nicht-ab)
 - [84. Der Mount meldet, wer ihn durchlaufen hat und was die Shell registriert hat](#84-der-mount-meldet-wer-ihn-durchlaufen-hat-und-was-die-shell-registriert-hat)
 - [85. Der Mount sagt, dass die Groß-/Kleinschreibung zählt, weil sie es tut](#85-der-mount-sagt-dass-die-groß-kleinschreibung-zählt-weil-sie-es-tut)
+- [86. Ein Schreibvorgang ist fertig, wenn der Server ihn hat](#86-ein-schreibvorgang-ist-fertig-wenn-der-server-ihn-hat)
 
 ## 1. C# auf .NET 10
 
@@ -1142,3 +1143,23 @@ Der zweite: die Kosten, die den Defekt dringlich machten, sind schon weg. Progra
 Was es den Benutzer kostet: ein Programm, das für `C:` geschrieben ist, kann sich jetzt an einem Laufwerk stoßen, das nicht `C:` ist. Das ist die Wahrheit über den Speicher, und ein Mount ist nicht der Ort, eine andere zu erfinden.
 
 Kosten der Umkehr: eine Zeile, zuzüglich dessen, was eine Auflösung bräuchte, sollte das Versprechen doch einmal gehalten werden. Nichts sonst baut darauf: Namen werden weiter unten überall ordinal verglichen, was [81](#81-ein-name-der-überall-fehlt-kauft-keine-auflistung) bereits geregelt hat und was diese Entscheidung unangetastet lässt.
+
+## 86. Ein Schreibvorgang ist fertig, wenn der Server ihn hat
+
+WebDAV schreibt ganze Dateien. Es gibt keine Anfrage, die fünfhundert Bytes an Position 5000 setzt, und Windows schreibt in Blöcken. Eine zum Schreiben geöffnete Datei braucht also einen lokalen Ort, an dem diese Blöcke landen, und der Speicher sieht nichts, bis das letzte Handle zugeht. So weit ist es erzwungen, und es gilt für beide Antworten gleich. Offen war allein, wer auf den `PUT` wartet.
+
+Windows wartet. Der Upload geht in `Cleanup` hinaus, wenn das letzte Handle einer geänderten Datei geschlossen wird, und der Vorgang ist erst fertig, wenn der Server geantwortet hat. `PostCleanupWhenModifiedOnly` ist bereits gesetzt, und das macht diesen Haken billig: er greift für die Dateien, die geschrieben wurden, und für keine andere.
+
+Aus dem Warten folgt zweierlei. Ein Fehler — das Kontingent, ein `507`, ein Konflikt, das Netz weg — kommt bei dem Programm an, das gerade schreibt, solange dessen Fenster offen ist und die Meldung einen Ort hat, an den sie gehört. Und das Entity-Tag, das beim Öffnen gelesen wurde, kann als `ifMatch` mitgehen, so daß ein anderer, der zuerst geschrieben hat, eine Abweisung ist, die der Benutzer sieht, und kein Überschreiben, das niemand bemerkt.
+
+Verworfen ist write-back: aus `Cleanup` sofort zurückkehren und aus einer Warteschlange dahinter hochladen. Es sieht schneller aus und ist eine Zusage, die der Mount nicht halten kann. Windows meldete das Kopieren als fertig, bevor es das ist, und gäbe das an den weiter, der gefragt hat. Abmelden, Herunterfahren oder das Wegnehmen des Mounts verlöre die Datei, die der Explorer bereits abgehakt hat. Das Entity-Tag wäre zum Zeitpunkt des Uploads veraltet, ein Konflikt ließe sich also nicht mehr abweisen, nur noch feststellen. Und jeder Fehler träfe ein, nachdem das letzte Fenster, das ihn hätte zeigen können, geschlossen war. Das ist dieselbe Sorte Zusage, die [85](#85-der-mount-sagt-dass-die-groß-kleinschreibung-zählt-weil-sie-es-tut) gerade zurückgezogen hat, und sie wird eine Schicht tiefer nicht erneut gegeben.
+
+Verworfen ist damit auch der Spool, der einen Neustart übersteht, und zwar aus einem Grund, der älter ist als diese Entscheidung. [66](#66-ein-vorrat-der-sich-wie-ein-sync-client-anfühlt-ohne-einer-zu-sein) zieht die Grenze zwischen Vorrat und Sync-Client genau dort: nichts übersteht einen Neustart, also kann nichts auseinanderlaufen und es gibt nichts zu versöhnen. Ausstehende Uploads sind eine zweite Wahrheit — nach einem Neustart kann der Server dort stehen, wo der Spool ihn nicht vermutet —, und das zu versöhnen ist genau das, was ein Sync-Client ist. Es verlangte außerdem, daß der Mount zeigt, was nur im Spool liegt, damit eine kopierte Datei nicht unsichtbar ist, und das ist eine Überlagerung jeder Auflistung und keine Warteschlange. Es verlangte ein Geheimnis, das ohne angemeldeten Benutzer lesbar ist, also [#44](https://github.com/ernolf/WinDAV/issues/44), und das gehört zu `v1.0`. Kontingent und Entity-Tags vor dem Einreihen zu prüfen senkt die Fehlerrate und beseitigt sie nicht, und was übrig bleibt, braucht eine Konfliktkopie und eine Benachrichtigung, also wieder den Sync-Client.
+
+Offen bleibt die andere Gestalt desselben Wunsches, und die kostet dieses Projekt nichts: ein Werkzeug neben dem Mount, das den Laufwerksbuchstaben benutzt wie jedes andere Programm. Es darf Zustand halten, es darf einen Neustart überstehen, es darf versöhnen — nichts davon ist Sache des Mounts, und nichts davon verschiebt die Grenze aus 66. `robocopy` liegt in jedem Windows und spiegelt in eine Richtung, andere gehen in beide. Ob eines geschrieben werden muß, ist eine Frage, die man stellt, nachdem man die vorhandenen versucht hat, und sie steht als [#109](https://github.com/ernolf/WinDAV/issues/109).
+
+Was es den Benutzer kostet: das Schließen einer großen Datei wartet auf den Upload, und viele kleine Dateien kosten je einen Umlauf — [#37](https://github.com/ernolf/WinDAV/issues/37) und [#38](https://github.com/ernolf/WinDAV/issues/38) sind der Ort, an dem das abgetragen wird, indem der Upload selbst billiger wird und nicht, indem über seinen Abschluß gelogen wird. Eine bestehende Datei, die zum Ändern geöffnet wird, muß außerdem ganz geholt werden, bevor sie ganz gesendet werden kann; das ist der Preis des Schreibens ganzer Dateien und fällt unter beiden Antworten an.
+
+Kosten der Umkehr: die Warteschlange und der Zustand, der dazugehört, was ohnehin der größte Teil der Arbeit wäre, zuzüglich allem, was 66 aufzählt. Die Naht muß dafür nicht verrückt werden: `IStorageProvider.WriteAsync` mit `ifMatch` ist das, was ein Uploader im Hintergrund ebenso aufriefe — write-through ist der Zustellweg, den ein Spool benutzte, und nicht das, was er ersetzte.
+
+Nicht umgesetzt. Das Schreiben ist [#36](https://github.com/ernolf/WinDAV/issues/36) bis [#39](https://github.com/ernolf/WinDAV/issues/39); die Dateisystemseite weist bis dahin alles ab.

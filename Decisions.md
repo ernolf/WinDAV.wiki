@@ -91,6 +91,7 @@ The project language is English throughout — source, comments, identifiers, co
 - [83. calibrate sets the width of reading ahead, it does not switch it off](#83-calibrate-sets-the-width-of-reading-ahead-it-does-not-switch-it-off)
 - [84. The mount reports who walked it and what the shell has registered](#84-the-mount-reports-who-walked-it-and-what-the-shell-has-registered)
 - [85. The mount says the case matters, because it does](#85-the-mount-says-the-case-matters-because-it-does)
+- [86. A write is finished when the server has it](#86-a-write-is-finished-when-the-server-has-it)
 
 ## 1. C# on .NET 10
 
@@ -1142,3 +1143,23 @@ The second is that the cost that made the defect urgent is already gone. Program
 What it costs the user is that a program written for `C:` may now be surprised by a drive that is not `C:`. That is the truth about the store, and a mount is not the place to invent a different one.
 
 Cost of reversal: one line, plus whatever a resolution would need if the promise were ever to be kept after all. Nothing else is built on it: names are compared ordinally everywhere below, which [81](#81-a-name-that-is-missing-everywhere-buys-no-listing) already settled and which this decision leaves untouched.
+
+## 86. A write is finished when the server has it
+
+WebDAV writes whole files. There is no request that puts five hundred bytes at offset 5000, and Windows writes in blocks. So a file that is open for writing needs somewhere local for those blocks to land, and the store sees nothing until the last handle closes. That much is forced, and it is the same under either answer. What was open is who waits for the `PUT`.
+
+Windows waits. The upload goes out in `Cleanup`, when the last handle to a modified file is closed, and the operation is not finished until the server has answered. `PostCleanupWhenModifiedOnly` is already set, which is what makes that hook cheap: it fires for the files that were written and for no others.
+
+Two things follow from waiting. A failure — the quota, a `507`, a conflict, the network gone — arrives at the program that is doing the writing, while its window is still open and there is somewhere for the message to go. And the entity tag read when the file was opened can travel with the write as `ifMatch`, so somebody else having written first is a refusal the user sees rather than an overwrite nobody notices.
+
+Write-back is rejected: return from `Cleanup` at once and upload from a queue behind it. It is faster to look at and it is a claim the mount cannot keep. Windows would report the copy as finished before it is, and pass that on to whoever asked. Signing out, shutting down or taking the mount away would lose the file that Explorer has already ticked off. The entity tag would be stale by the time the upload happened, so a conflict could not be refused, only discovered. And every failure would arrive after the last window that could have shown it had closed. That is the same kind of promise [85](#85-the-mount-says-the-case-matters-because-it-does) has just withdrawn, and it is not being made again one layer down.
+
+A spool that survives a reboot is rejected with it, and for a reason that is older than this decision. [66](#66-a-store-that-feels-like-a-sync-client-without-being-one) draws the line between a store and a sync client exactly there: nothing survives a restart, therefore nothing can drift apart and there is nothing to reconcile. Pending uploads are a second truth — after a restart the server can be somewhere the spool does not know about — and reconciling that is what a sync client is. It would also need the mount to show what is only in the spool, so that a file the user has copied is not invisible, and that is a merge over every listing rather than a queue. It would need a secret readable with nobody signed in, which is [#44](https://github.com/ernolf/WinDAV/issues/44) and belongs to `v1.0`. Checking quota and entity tags before queueing lowers the failure rate and does not remove it, and what is left over needs a conflict copy and a notification, which is the sync client again.
+
+What stays open is the other shape of the same wish, and it costs this project nothing: a tool beside the mount, using the drive letter like any other program. It may keep state, it may survive a reboot, it may reconcile — none of that is the mount's business, and none of it moves the line in 66. `robocopy` ships with Windows and mirrors one way; others go both. Whether one has to be written is a question to ask after trying the ones that exist, and it is [#109](https://github.com/ernolf/WinDAV/issues/109).
+
+What it costs the user: closing a large file waits for the upload, and many small files cost one round trip each — [#37](https://github.com/ernolf/WinDAV/issues/37) and [#38](https://github.com/ernolf/WinDAV/issues/38) are where that is paid down, by making the upload itself cheaper rather than by lying about when it finished. Opening an existing file for modification also has to fetch it whole before it can be sent whole; that one is the price of whole-file writing and falls due under either answer.
+
+Cost of reversal: the queue and the state that goes with it, which is most of the work either way, plus everything 66 lists. The seam does not have to move: `IStorageProvider.WriteAsync` with `ifMatch` is what a background uploader would call as well, so write-through is the delivery path a spool would use, not the thing it would replace.
+
+Not built. Writing is [#36](https://github.com/ernolf/WinDAV/issues/36) to [#39](https://github.com/ernolf/WinDAV/issues/39); the file system side refuses everything until then.
