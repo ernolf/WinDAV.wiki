@@ -92,6 +92,7 @@ Die Entwicklungssprache ist durchgehend Englisch — Quelltext, Kommentare, Beze
 - [84. Der Mount meldet, wer ihn durchlaufen hat und was die Shell registriert hat](#84-der-mount-meldet-wer-ihn-durchlaufen-hat-und-was-die-shell-registriert-hat)
 - [85. Der Mount sagt, dass die Groß-/Kleinschreibung zählt, weil sie es tut](#85-der-mount-sagt-dass-die-groß-kleinschreibung-zählt-weil-sie-es-tut)
 - [86. Ein Schreibvorgang ist fertig, wenn der Server ihn hat](#86-ein-schreibvorgang-ist-fertig-wenn-der-server-ihn-hat)
+- [87. Die Bedingungen eines Schreibvorgangs reisen auf dem zusammensetzenden MOVE](#87-die-bedingungen-eines-schreibvorgangs-reisen-auf-dem-zusammensetzenden-move)
 
 ## 1. C# auf .NET 10
 
@@ -435,6 +436,8 @@ Ein gestückelter Upload liefert deshalb auch kein ETag zurück: die Antwort, di
 
 Kosten der Umkehr: keine; die drei Bedingungen stehen in einer Zeile.
 
+Abgelöst durch [87](#87-die-bedingungen-eines-schreibvorgangs-reisen-auf-dem-zusammensetzenden-move): die Bedingungen reisen auf dem zusammensetzenden MOVE, nur die ersten beiden Fälle fallen noch zurück, und ein gestückelter Upload liefert ein ETag.
+
 Umgesetzt in [#10](https://github.com/ernolf/WinDAV/pull/10).
 
 ## 35. Ein Chunk wird in einen geliehenen Puffer gelesen
@@ -446,6 +449,8 @@ Ohne Kopie ginge es nicht: `StreamPayload.TryComputeLength` meldet nur für such
 Daraus folgt eine Obergrenze von 100 MB je Chunk, die die Dokumentation nicht kennt — sie erlaubt fünf Gigabyte. Sie ist das Maß dafür, was ein Upload höchstens kostet, und deckt bei den zulässigen 10000 Chunks knapp ein Terabyte Datei ab. Darüber wird abgelehnt, nicht geraten.
 
 Kosten der Umkehr: die Grenze ist eine Konstante. Der Puffer selbst wieder loszuwerden hieße, einen Strom zu bauen, der eine Länge melden kann, ohne suchbar zu sein — das ist eine Änderung an `StreamPayload`, nicht am Provider.
+
+Abgelöst durch [87](#87-die-bedingungen-eines-schreibvorgangs-reisen-auf-dem-zusammensetzenden-move): ein Chunk liest seinen eigenen Abschnitt der Datei durch ein Fenster, das seine Länge nennen kann und innerhalb seines Abschnitts sucht; ein Upload hält also keinen Chunk im Speicher, und ein Chunk ist so groß, wie der Server sagt, bis zu den fünf Gigabyte, die das Protokoll erlaubt.
 
 Umgesetzt in [#10](https://github.com/ernolf/WinDAV/pull/10).
 
@@ -1171,3 +1176,25 @@ Was es den Benutzer kostet: das Schließen einer großen Datei wartet auf den Up
 Kosten der Umkehr: die Warteschlange und der Zustand, der dazugehört, was ohnehin der größte Teil der Arbeit wäre, zuzüglich allem, was 66 aufzählt. Die Naht muß dafür nicht verrückt werden: `IStorageProvider.WriteAsync` mit `ifMatch` ist das, was ein Uploader im Hintergrund ebenso aufriefe — write-through ist der Zustellweg, den ein Spool benutzte, und nicht das, was er ersetzte.
 
 Umgesetzt in [#36](https://github.com/ernolf/WinDAV/issues/36): eine Datei wird so angelegt, geschrieben, zurückgelesen und gesendet. Die leere Datei im `Create` wurde in [#120](https://github.com/ernolf/WinDAV/issues/120) wieder herausgenommen, dorther stammen die gehaltenen Namen und die Bedingung am Upload. [#37](https://github.com/ernolf/WinDAV/issues/37) bis [#39](https://github.com/ernolf/WinDAV/issues/39) sind der Ort, an dem der Upload selbst billiger wird.
+
+## 87. Die Bedingungen eines Schreibvorgangs reisen auf dem zusammensetzenden MOVE
+
+[34](#34-der-gestückelte-upload-wird-nur-benutzt-wo-er-sicher-ist) hielt einen bewachten Schreibvorgang vom gestückelten Weg fern, weil der gestückelte Ablauf keinen Platz für eine Vorbedingung zu haben schien. Seit [#120](https://github.com/ernolf/WinDAV/issues/120) trägt jeder Schreibvorgang aus dem Mount eine, ein Entity-Tag oder `mustBeNew`. Der Mount nahm den gestückelten Weg also nie, und eine Datei von mehreren Gigabyte ging als ein einziger `PUT` hinaus.
+
+Der Ablauf hat einen Platz. Der MOVE, der die Datei zusammensetzt, ist die Anfrage, die sie schreibt, und beide Bedingungen gehen dorthin.
+
+`mustBeNew` ist `Overwrite: F`. Der Server prüft es, während er Quelle und Ziel des MOVE ermittelt, bevor irgendetwas zusammengesetzt wird, und beantwortet einen belegten Namen mit 412, so wie der einzelne `PUT` ein `If-None-Match: *` beantwortet. `If-None-Match: *` selbst kann nicht auf den MOVE: es bezöge sich auf die `.file`, an die der MOVE geht, und die ist dann schon da, jeder Upload würde also abgewiesen.
+
+`ifMatch` kann aus demselben Grund kein `If-Match` sein: es würde mit der `.file` verglichen, deren Tag das des Upload-Verzeichnisses ist. Es geht in die getaggte Liste aus RFC 4918 Abschnitt 10.4, `If: <Ziel> (["etag"])`, die die Ressource nennt, um die es bei der Bedingung geht. Der Server vergleicht es mit dem Ziel und antwortet 412, wo es nicht passt; der Desktop-Client sendet dasselbe. Ein Ziel, das seit dem Lesen seines Tags verschwunden ist, ist auf diesem Weg ein 404 statt eines 412 und wird so weitergegeben, wie es kam.
+
+Die Chunks tragen keine Bedingung; eine auf einem Chunk bezöge sich auf den Chunk.
+
+Der MOVE antwortet mit dem Entity-Tag der Datei, die er angelegt hat, ermittelt nach dem Setzen der Zeiten. Ein gestückelter Upload liefert also eines zurück wie der einzelne `PUT`, und was 34 über das Entity-Tag sagt, gilt nicht mehr.
+
+Wie groß ein Chunk ist und wie viele gleichzeitig unterwegs sind, hat der Administrator eingestellt. Der Server nennt beides in seinen Capabilities unter `files.chunked_upload`, `max_size` und `max_parallel_count`, und gefragt wird einmal je Mount, sobald zum ersten Mal eine Datei größer ist als der kleinste Chunk. Ein Server, der nichts nennt, und das ist jeder vor Nextcloud 31, bekommt, womit die Weboberfläche dann sendet, 10 MiB und fünf zugleich; eine Größe von null oder weniger heißt gar keine Chunks. Eine genannte Größe wird in die fünf Megabyte bis fünf Gigabyte geholt, die die Protokolldokumentation erlaubt. Der Server setzt die Chunks nach ihrem Namen zusammen und nicht nach ihrer Ankunft, die Reihenfolge des Eintreffens spielt also keine Rolle. Jeder Chunk liest seinen eigenen Abschnitt der Datei, während er reist, durch ein Fenster, das seine Länge nennen kann und innerhalb seines Abschnitts sucht; die Chunks unterwegs kosten also keinen eigenen Speicher, und die Grenze aus [35](#35-ein-chunk-wird-in-einen-geliehenen-puffer-gelesen) fällt. Ein abgewiesener Chunk hält die folgenden auf, und die noch unterwegs sind, werden zurückgerufen und abgewartet, bevor das Upload-Verzeichnis weggenommen wird.
+
+Ein MOVE, auf den nicht der Server selbst antwortet, sondern nur ein Gateway mit 502 oder 504 oder eine abgebrochene Verbindung, ist weder gelungen noch gescheitert: das Zusammensetzen läuft hinter dem Gateway weiter und liest die Chunks, während es schreibt. Das Upload-Verzeichnis in diesem Augenblick wegzunehmen, hinterläßt eine kaputte Datei am Ziel. Das Verzeichnis bleibt stattdessen stehen und wird alle paar Sekunden angesehen; der Server entfernt es, sobald die Datei an ihrem Platz ist. Ist es fort, wird das Ziel gefragt, ob es die gesendete Länge hat und, bei einem bewachten Schreibvorgang, ein anderes Tag als das, mit dem er bewacht war. Gewartet wird mit der Datei wachsend wie beim Desktop-Client, drei Minuten je Gigabyte, mindestens fünf und höchstens dreißig. Alles, was keine bestätigte Datei ist, wird als der Fehler gemeldet, den der MOVE bekam, und das Verzeichnis bleibt dem Ablauf des Servers überlassen.
+
+Kosten der Umkehr: gering. Die Bedingungen sitzen auf einer Anfrage, und die Grenzen sind die des Servers.
+
+Umgesetzt in [#37](https://github.com/ernolf/WinDAV/issues/37).

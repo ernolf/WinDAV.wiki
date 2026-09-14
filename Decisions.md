@@ -92,6 +92,7 @@ The project language is English throughout — source, comments, identifiers, co
 - [84. The mount reports who walked it and what the shell has registered](#84-the-mount-reports-who-walked-it-and-what-the-shell-has-registered)
 - [85. The mount says the case matters, because it does](#85-the-mount-says-the-case-matters-because-it-does)
 - [86. A write is finished when the server has it](#86-a-write-is-finished-when-the-server-has-it)
+- [87. The conditions of a write ride on the assembling MOVE](#87-the-conditions-of-a-write-ride-on-the-assembling-move)
 
 ## 1. C# on .NET 10
 
@@ -435,6 +436,8 @@ A chunked upload therefore returns no ETag either: the response that could carry
 
 Cost of reversal: none; the three conditions sit on one line.
 
+Superseded by [87](#87-the-conditions-of-a-write-ride-on-the-assembling-move): the conditions ride on the assembling MOVE, only the first two cases still fall back, and a chunked upload returns an entity tag.
+
 Built in [#10](https://github.com/ernolf/WinDAV/pull/10).
 
 ## 35. A chunk is read into a borrowed buffer
@@ -446,6 +449,8 @@ It would not work without the copy: `StreamPayload.TryComputeLength` reports a l
 From that follows an upper bound of 100 MB per chunk, which the documentation does not know — it allows five gigabytes. The bound is the measure of what an upload costs at most, and at the permitted 10000 chunks it covers close to a terabyte of file. Above that the write is refused, not guessed at.
 
 Cost of reversal: the bound is a constant. Getting rid of the buffer itself would mean building a stream that can report a length without being seekable — a change to `StreamPayload`, not to the provider.
+
+Superseded by [87](#87-the-conditions-of-a-write-ride-on-the-assembling-move): a chunk reads its own stretch of the file through a window that can say its length and seeks within its stretch, so an upload holds no chunk in memory, and a chunk is as large as the server states, up to the five gigabytes the protocol allows.
 
 Built in [#10](https://github.com/ernolf/WinDAV/pull/10).
 
@@ -1171,3 +1176,25 @@ What it costs the user: closing a large file waits for the upload, and many smal
 Cost of reversal: the queue and the state that goes with it, which is most of the work either way, plus everything 66 lists. The seam does not have to move: `IStorageProvider.WriteAsync` with `ifMatch` is what a background uploader would call as well, so write-through is the delivery path a spool would use, not the thing it would replace.
 
 Built in [#36](https://github.com/ernolf/WinDAV/issues/36): a file is made, written, read back and sent this way. The empty file at `Create` was taken out again in [#120](https://github.com/ernolf/WinDAV/issues/120), which is where the held names and the condition on the upload come from. [#37](https://github.com/ernolf/WinDAV/issues/37) to [#39](https://github.com/ernolf/WinDAV/issues/39) are where the upload itself is made cheaper.
+
+## 87. The conditions of a write ride on the assembling MOVE
+
+[34](#34-chunked-upload-is-used-only-where-it-is-safe) kept a guarded write off the chunked path, because the chunked sequence seemed to have no place for a precondition. Since [#120](https://github.com/ernolf/WinDAV/issues/120) every write from the mount carries one, an entity tag or `mustBeNew`, so the mount never took the chunked path, and a file of several gigabytes went out as one `PUT`.
+
+The sequence does have a place. The MOVE that assembles the file is the request that writes it, and both conditions go there.
+
+`mustBeNew` is `Overwrite: F`. The server checks it while it works out the source and the destination of the MOVE, before any of the assembly happens, and answers a name that is taken with 412, as the single `PUT` answers `If-None-Match: *`. `If-None-Match: *` itself cannot go on the MOVE: it would be about the `.file` the MOVE is sent to, which is there by then, and every upload would be refused.
+
+`ifMatch` cannot be an `If-Match` for the same reason: it would be compared with the `.file`, whose tag is that of the upload directory. It goes in the tagged list of RFC 4918 section 10.4, `If: <target> (["etag"])`, which names the resource the condition is about. The server compares it with the target and answers 412 where it does not match; the desktop client sends the same. A target that has gone away since its tag was read is a 404 on this path rather than a 412, and it is passed on as it came.
+
+The chunks carry no condition; one on a chunk would be about the chunk.
+
+The MOVE answers with the entity tag of the file it made, worked out after the times were set. A chunked upload therefore returns one as the single `PUT` does, and what 34 says about the entity tag no longer holds.
+
+How large a chunk is and how many are out at once is what the administrator set. The server states both in its capabilities under `files.chunked_upload`, `max_size` and `max_parallel_count`, and they are asked for once per mount, the first time a file is larger than the smallest chunk. A server that states nothing, which is any before Nextcloud 31, gets what the web interface sends with then, 10 MiB and five at once; a size of zero or less is no chunks at all. A stated size is brought inside the five megabytes to five gigabytes the protocol documentation allows. The server puts the chunks together by name and not by arrival, so the order they land in does not matter. Each chunk reads its own stretch of the file while it travels, through a window that can say its length and seeks within its stretch, so the chunks out cost no memory of their own and the bound of [35](#35-a-chunk-is-read-into-a-borrowed-buffer) is gone. A refused chunk stops the ones after it, and the ones still out are called back and waited for before the upload directory is taken away.
+
+A MOVE that gets no answer from the server itself, only a gateway's 502 or 504 or a connection that broke, has neither worked nor failed: the assembly runs on behind the gateway and reads the chunks while it writes. Taking the upload directory away at that moment leaves a broken file where the target was. The directory is left alone instead and looked at every few seconds; the server removes it once the file is in place. When it has gone, the target is asked whether it has the length that was sent and, for a guarded write, a tag other than the one the write was guarded with. The wait grows with the file as the desktop client's does, three minutes per gigabyte, at least five and at most thirty. Anything short of a confirmed file is reported as the failure the MOVE got, and the directory is left to the server's own expiry.
+
+Cost of reversal: low. The conditions sit on one request, and the limits are the server's.
+
+Built in [#37](https://github.com/ernolf/WinDAV/issues/37).
