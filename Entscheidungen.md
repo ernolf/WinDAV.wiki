@@ -1175,6 +1175,8 @@ Was es den Benutzer kostet: das Schließen einer großen Datei wartet auf den Up
 
 Kosten der Umkehr: die Warteschlange und der Zustand, der dazugehört, was ohnehin der größte Teil der Arbeit wäre, zuzüglich allem, was 66 aufzählt. Die Naht muß dafür nicht verrückt werden: `IStorageProvider.WriteAsync` mit `ifMatch` ist das, was ein Uploader im Hintergrund ebenso aufriefe — write-through ist der Zustellweg, den ein Spool benutzte, und nicht das, was er ersetzte.
 
+Wo der Speicher eine Datei in Stücken nimmt, geht ihr vorderer Teil schon hinaus, während der Rest noch geschrieben wird. Die Stücke gehen in ein eigenes Upload-Verzeichnis, und am Pfad ändert sich nichts bis zum zusammensetzenden MOVE; die Entscheidung bleibt also, wie sie ist: der Vorgang ist erst fertig, wenn der Server die ganze Datei hat. Was sich überlappt, ist das Schreiben in die lokale Datei und der Upload, nicht der Upload und die Antwort. Ein Schreiben zurück über das, was schon fort ist, oder sonst etwas, das unterwegs schiefgeht, schickt die Datei wie bisher ganz. Umgesetzt in [#129](https://github.com/ernolf/WinDAV/issues/129).
+
 Umgesetzt in [#36](https://github.com/ernolf/WinDAV/issues/36): eine Datei wird so angelegt, geschrieben, zurückgelesen und gesendet. Die leere Datei im `Create` wurde in [#120](https://github.com/ernolf/WinDAV/issues/120) wieder herausgenommen, dorther stammen die gehaltenen Namen und die Bedingung am Upload. [#37](https://github.com/ernolf/WinDAV/issues/37) bis [#39](https://github.com/ernolf/WinDAV/issues/39) sind der Ort, an dem der Upload selbst billiger wird.
 
 ## 87. Die Bedingungen eines Schreibvorgangs reisen auf dem zusammensetzenden MOVE

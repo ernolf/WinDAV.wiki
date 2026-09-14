@@ -1175,6 +1175,8 @@ What it costs the user: closing a large file waits for the upload, and many smal
 
 Cost of reversal: the queue and the state that goes with it, which is most of the work either way, plus everything 66 lists. The seam does not have to move: `IStorageProvider.WriteAsync` with `ifMatch` is what a background uploader would call as well, so write-through is the delivery path a spool would use, not the thing it would replace.
 
+Where the store takes a file in pieces, the front of it goes while the rest is still being written. The pieces go into an upload directory of their own and nothing at the path changes until the assembling MOVE, so this decision stands as it is: the operation is not finished until the server has the whole file. What overlaps is the writing into the local file and the upload, not the upload and the answer. A write back over what already left, or anything else that goes wrong on the way, sends the file whole as before. Built in [#129](https://github.com/ernolf/WinDAV/issues/129).
+
 Built in [#36](https://github.com/ernolf/WinDAV/issues/36): a file is made, written, read back and sent this way. The empty file at `Create` was taken out again in [#120](https://github.com/ernolf/WinDAV/issues/120), which is where the held names and the condition on the upload come from. [#37](https://github.com/ernolf/WinDAV/issues/37) to [#39](https://github.com/ernolf/WinDAV/issues/39) are where the upload itself is made cheaper.
 
 ## 87. The conditions of a write ride on the assembling MOVE
