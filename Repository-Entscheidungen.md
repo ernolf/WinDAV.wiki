@@ -175,7 +175,7 @@ In den Repository-Einstellungen gesetzt; im Baum steht davon nichts.
 
 Von vornherein so geplant: WinDAV bekommt denselben Aufbau wie NcDavTray. Trotz des Namens ist ncmake nicht auf Nextcloud-Apps beschränkt.
 
-Sechs Workflows werden davon verwaltet:
+Sieben Workflows werden davon verwaltet:
 
 | Workflow | Herkunft | Zweck |
 |---|---|---|
@@ -183,6 +183,7 @@ Sechs Workflows werden davon verwaltet:
 | `branch-cleanup.yml` | `ncmake` | den Head-Branch nach dem Merge löschen |
 | `ci.yml` | `local` | bauen, testen und die Formatierung prüfen |
 | `codeql.yml` | `local` | den C#-Code mit CodeQL analysieren |
+| `lint-actions-security.yml` | `ncmake` | die Workflows mit zizmor prüfen ([#157](https://github.com/ernolf/WinDAV/pull/157)) |
 | `reuse.yml` | `nextcloud` | REUSE-Konformität im Pull Request prüfen |
 | `workflow-updater.yml` | `ncmake` | die verwalteten Workflows aktuell halten |
 
@@ -200,7 +201,7 @@ Eine Nachwirkung für [R9](#r9-branch-schutz-und-pr-pflicht): der verlangte Chec
 
 `ci.yml` und `codeql.yml` blieben zunächst handgeschrieben. Seit [#152](https://github.com/ernolf/WinDAV/pull/152) liegen ihre Quellen in `.ncmake/workflows/`, und der Manager installiert sie mit der Herkunft `local`. Ein Pin-Bump nimmt denselben Weg wie ein Vorlagen-Update: Dependabot hebt die Quelle an, der Workflow-Updater installiert sie. Dependabot beobachtet deshalb `/.ncmake/workflows` statt `/`; eine an Ort und Stelle angehobene Kopie gälte als geändert und würde nie wieder aktualisiert.
 
-Kosten der Umkehr: die sechs Workflows müssten wieder von Hand gepflegt werden, samt ihrer Action-Digests.
+Kosten der Umkehr: die sieben Workflows müssten wieder von Hand gepflegt werden, samt ihrer Action-Digests.
 
 Eingebaut in [#2](https://github.com/ernolf/WinDAV/pull/2): das achtzehnzeilige Bootstrap-`Makefile`, das das gemeinsame Makefile holt, die vier Workflows mit Sperre und `.license`, beide Lizenztexte und drei `.gitignore`-Einträge.
 
