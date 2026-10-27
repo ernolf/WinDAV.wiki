@@ -80,7 +80,7 @@ github/codeql-action@db488ddef3bf6cb639b32c2e9a7c0a7ea8271d28 # v4.37.8
 fsfe/reuse-action@676e2d560c9a403aa252096d99fcab3e1132b0f5   # v6.0.0
 ```
 
-Seit [R11](#r11-ncmake-pflegt-die-workflows) gilt das nur noch für `ci.yml` und `codeql.yml`. Die verwalteten Workflows tragen die Pins, die ihre Vorlage trägt.
+Seit [R11](#r11-ncmake-pflegt-die-workflows) trägt jeder Workflow die Pins, die seine Vorlage trägt. Für `ci.yml` und `codeql.yml` ist die Vorlage die eigene des Repositorys, in `.ncmake/workflows/`, und dort hebt Dependabot sie an.
 
 Kosten der Umkehr: ein Suchen und Ersetzen, und eine Lieferkette, die sich unter dem Build bewegen kann.
 
@@ -175,12 +175,14 @@ In den Repository-Einstellungen gesetzt; im Baum steht davon nichts.
 
 Von vornherein so geplant: WinDAV bekommt denselben Aufbau wie NcDavTray. Trotz des Namens ist ncmake nicht auf Nextcloud-Apps beschränkt.
 
-Vier Workflows werden davon verwaltet:
+Sechs Workflows werden davon verwaltet:
 
 | Workflow | Herkunft | Zweck |
 |---|---|---|
 | `block-unconventional-commits.yml` | `nextcloud` | PR-Commits gegen Conventional Commits prüfen |
 | `branch-cleanup.yml` | `ncmake` | den Head-Branch nach dem Merge löschen |
+| `ci.yml` | `local` | bauen, testen und die Formatierung prüfen |
+| `codeql.yml` | `local` | den C#-Code mit CodeQL analysieren |
 | `reuse.yml` | `nextcloud` | REUSE-Konformität im Pull Request prüfen |
 | `workflow-updater.yml` | `ncmake` | die verwalteten Workflows aktuell halten |
 
@@ -196,9 +198,9 @@ Der Prüfschritt wäre an drei Stellen kollidiert. Zwei davon lösen sich mit ih
 
 Eine Nachwirkung für [R9](#r9-branch-schutz-und-pr-pflicht): der verlangte Check aus `reuse.yml` heißt seitdem `reuse-compliance-check` und nicht mehr `Check licence headers`. Die Organisationsvorlage gibt dem Job kein `name:`, also nimmt GitHub den Bezeichner des Jobs.
 
-Jetzt unverwaltet: `ci.yml` und `codeql.yml`.
+`ci.yml` und `codeql.yml` blieben zunächst handgeschrieben. Seit [#152](https://github.com/ernolf/WinDAV/pull/152) liegen ihre Quellen in `.ncmake/workflows/`, und der Manager installiert sie mit der Herkunft `local`. Ein Pin-Bump nimmt denselben Weg wie ein Vorlagen-Update: Dependabot hebt die Quelle an, der Workflow-Updater installiert sie. Dependabot beobachtet deshalb `/.ncmake/workflows` statt `/`; eine an Ort und Stelle angehobene Kopie gälte als geändert und würde nie wieder aktualisiert.
 
-Kosten der Umkehr: die vier Workflows müssten wieder von Hand gepflegt werden, samt ihrer Action-Digests.
+Kosten der Umkehr: die sechs Workflows müssten wieder von Hand gepflegt werden, samt ihrer Action-Digests.
 
 Eingebaut in [#2](https://github.com/ernolf/WinDAV/pull/2): das achtzehnzeilige Bootstrap-`Makefile`, das das gemeinsame Makefile holt, die vier Workflows mit Sperre und `.license`, beide Lizenztexte und drei `.gitignore`-Einträge.
 

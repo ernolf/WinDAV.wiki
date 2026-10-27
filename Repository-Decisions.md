@@ -78,7 +78,7 @@ github/codeql-action@db488ddef3bf6cb639b32c2e9a7c0a7ea8271d28 # v4.37.8
 fsfe/reuse-action@676e2d560c9a403aa252096d99fcab3e1132b0f5   # v6.0.0
 ```
 
-Since [R11](#r11-ncmake-maintains-the-workflows) this holds for `ci.yml` and `codeql.yml` only. The managed workflows carry the pins their template carries.
+Since [R11](#r11-ncmake-maintains-the-workflows) every workflow carries the pins its template carries. For `ci.yml` and `codeql.yml` the template is the repository's own, in `.ncmake/workflows/`, and that is where Dependabot raises them.
 
 Cost of reversal: a search and replace, and a supply chain that can move under the build.
 
@@ -173,12 +173,14 @@ Set in the repository settings; nothing in the tree records it.
 
 Planned this way from the outset: WinDAV gets the same setup as NcDavTray. Despite the name, ncmake is not limited to Nextcloud apps.
 
-Four workflows are managed by it:
+Six workflows are managed by it:
 
 | Workflow | Origin | Purpose |
 |---|---|---|
 | `block-unconventional-commits.yml` | `nextcloud` | check pull request commits against Conventional Commits |
 | `branch-cleanup.yml` | `ncmake` | delete the head branch after a merge |
+| `ci.yml` | `local` | build, test and check the formatting |
+| `codeql.yml` | `local` | analyse the C# code with CodeQL |
 | `reuse.yml` | `nextcloud` | check REUSE compliance on a pull request |
 | `workflow-updater.yml` | `ncmake` | keep the managed workflows current |
 
@@ -194,9 +196,9 @@ The check step would have collided in three places. Two of them dissolve with it
 
 One aftereffect for [R9](#r9-branch-protection-and-the-pull-request-requirement): the required check from `reuse.yml` has been called `reuse-compliance-check` ever since, no longer `Check licence headers`. The organisation template gives the job no `name:`, so GitHub uses the job identifier.
 
-Unmanaged now: `ci.yml` and `codeql.yml`.
+`ci.yml` and `codeql.yml` stayed hand-written at first. Since [#152](https://github.com/ernolf/WinDAV/pull/152) their sources live in `.ncmake/workflows/` and the manager installs them with the origin `local`. A pin bump takes the same path as a template update: Dependabot raises the source, the workflow updater installs it. Dependabot therefore watches `/.ncmake/workflows`, not `/`; a copy raised in place would count as modified and never be updated again.
 
-Cost of reversal: the four workflows would have to be maintained by hand again, including their action digests.
+Cost of reversal: the six workflows would have to be maintained by hand again, including their action digests.
 
 Built in [#2](https://github.com/ernolf/WinDAV/pull/2), the eighteen-line bootstrap `Makefile` that fetches the shared makefile, the four workflows with lock and `.license`, both licence texts and three `.gitignore` entries.
 
